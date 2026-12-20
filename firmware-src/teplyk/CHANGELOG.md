@@ -10,6 +10,11 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.24.1 — 2026-12-20
+- Fix: the History legend showed "Zone 1 / Zone 2" instead of the zone names until the next data update.
+- Note for 0.23.0: renaming entities also reset the settings ESPHome stores per entity (bound sensors,
+  mode, schedule, night targets, etc.) to their defaults. Entity names must not change again.
+
 ### 0.24.0 — 2026-12-20
 - Stability diagnostics: "Restarts today", "Restarts total" (kept in flash), "Last restart reason",
   "Free memory" and "Largest free block". A "Device health" card in Settings shows them with uptime
