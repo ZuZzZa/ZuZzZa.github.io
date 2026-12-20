@@ -15,6 +15,9 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
   by signal (duplicates merged, lock and signal bars), "Other network" for hidden ones, password, Connect,
   then clear next steps. EN / UA switch, language from the phone. The stock ESPHome page stays at `/setup`.
   Network list and saving still use ESPHome's own `/config.json` and `/wifisave`.
+- Faster Wi-Fi setup connect: the board goes straight to the channel and access point found in the scan
+  instead of scanning every channel again, and its own abort of the previous attempt no longer counts as
+  a failed try. Wi-Fi changes from the setup page now run in the main loop, not the web server task.
 - Wi-Fi setup checks the network before saving it: the board first tries to connect, and only a working
   network is saved. A wrong password no longer overwrites the network that worked. The page shows what is
   happening ("Connecting…", then "Connected" or the reason it failed: wrong password, network not visible or

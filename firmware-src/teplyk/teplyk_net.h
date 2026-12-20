@@ -96,6 +96,8 @@ nets=null;tx();load();
 // Спроба підключення зі сторінки (визначення нижче)
 inline void wifi_try_begin(const std::string &ssid, const std::string &psk);
 inline std::string wifi_try_status();
+inline void request_scan();
+inline bool wifi_try_busy();
 
 // Віддає нашу сторінку замість стандартної, поки працює точка доступу.
 class SetupPage : public AsyncWebHandler {
@@ -115,8 +117,8 @@ class SetupPage : public AsyncWebHandler {
     if (url == "/scan") {  // кнопка «Шукати ще раз»: новий пошук мереж на платі
       // У режимі налаштування плата весь час пробує підключитись до «порожньої» мережі,
       // а під час спроби ESP-IDF не дає шукати мережі — тому спершу обриваємо спробу.
-      esp_wifi_disconnect();
-      wifi::global_wifi_component->start_scanning();
+      if (!wifi_try_busy()) esp_wifi_disconnect();
+      request_scan();  // сам пошук запускає основний цикл
       request->send(200, "text/plain", "ok");
       return;
     }
@@ -155,10 +157,6 @@ inline void request_setup_mode() {
   App.safe_reboot();
 }
 
-// Викликати одразу після старту Wi-Fi (on_boot priority 200).
-// Справжня мережа підміняється на неіснуючу лише в пам'яті: пристрій не може
-// підключитись, і ESPHome за 1 с сам піднімає точку доступу зі сторінкою.
-// Збережені налаштування Wi-Fi не чіпаємо; /wifisave замінить їх як завжди.
 // Підмінити мережу в пам'яті на неіснуючу: плата не підключається і тримає точку доступу.
 inline void use_dummy_sta() {
   wifi::WiFiAP none;
@@ -174,6 +172,10 @@ inline void enter_setup_mode() {
   gpio_set_direction(LED_PIN, GPIO_MODE_OUTPUT);
 }
 
+// Викликати одразу після старту Wi-Fi (on_boot priority 200).
+// Справжня мережа підміняється на неіснуючу лише в пам'яті: пристрій не може
+// підключитись, і ESPHome за 1 с сам піднімає точку доступу зі сторінкою.
+// Збережені налаштування Wi-Fi не чіпаємо.
 inline void begin_setup_mode_if_requested() {
   if (setup_req != SETUP_MAGIC) { setup_req = 0; return; }
   setup_req = 0;
@@ -190,17 +192,19 @@ inline void begin_setup_mode_if_requested() {
 // ---- Спроба підключення зі сторінки налаштування ----
 // Нову мережу пробуємо БЕЗ збереження. Зберігаємо лише після успішного підключення,
 // тож неправильний пароль не затирає робочу мережу.
-enum TryState : uint8_t { TRY_IDLE, TRY_CONNECTING, TRY_OK, TRY_FAIL };
+enum TryState : uint8_t { TRY_IDLE, TRY_CONNECTING, TRY_OK, TRY_FAIL, TRY_PENDING };
 static volatile uint8_t try_state = TRY_IDLE;
 static volatile uint8_t try_reason = 0;   // остання причина відключення з ESP-IDF
 static volatile uint8_t try_fails = 0;
 static uint32_t try_start = 0;
+static volatile bool scan_req = false;  // «шукати мережі» зі сторінки (виконує основний цикл)
 static std::string try_ssid, try_psk;
 static uint32_t ok_at = 0;  // коли зі сторінки налаштування вдалося підключитись
 
 static void on_sta_disconnected(void *, esp_event_base_t, int32_t, void *data) {
   if (try_state != TRY_CONNECTING) return;
   auto *ev = static_cast<wifi_event_sta_disconnected_t *>(data);
+  if (ev->reason == WIFI_REASON_ASSOC_LEAVE) return;  // це ми самі обірвали попередню спробу
   try_reason = ev->reason;
   try_fails = try_fails + 1;
 }
@@ -216,20 +220,15 @@ inline void wifi_try_begin(const std::string &ssid, const std::string &psk) {
   try_reason = 0;
   try_fails = 0;
   try_start = millis();
-  try_state = TRY_CONNECTING;
-  wifi::WiFiAP ap;
-  ap.set_ssid(ssid.c_str());
-  ap.set_password(psk.c_str());
-  auto *w = wifi::global_wifi_component;
-  w->set_sta(ap);  // лише в пам'яті, без збереження
-  esp_wifi_disconnect();
-  w->start_connecting(ap);
-  if (setup_mode) setup_until = millis() + 10UL * 60UL * 1000UL;
-  ESP_LOGI("setup", "Пробую мережу «%s»", ssid.c_str());
+  try_state = TRY_PENDING;  // саме підключення запустить основний цикл (wifi_try_tick)
+  esp_wifi_disconnect();    // обірвати поточну спробу; за ~0.5 с підключаємось до нової мережі
 }
 
+inline void request_scan() { scan_req = true; }
+inline bool wifi_try_busy() { return try_state == TRY_CONNECTING || try_state == TRY_PENDING; }
+
 inline std::string wifi_try_status() {
-  static const char *names[] = {"idle", "try", "ok", "fail"};
+  static const char *names[] = {"idle", "try", "ok", "fail", "try"};
   std::string js = "{\"s\":\"";
   js += names[try_state];
   js += "\",\"r\":" + std::to_string((int) try_reason) + "}";
@@ -246,9 +245,41 @@ static bool auth_reason(uint8_t r) {  // схоже на неправильни�
   return r == 2 || r == 15 || r == 202 || r == 204;
 }
 
-inline void wifi_try_tick() {
-  if (try_state != TRY_CONNECTING) return;
+// Підключитись до вибраної мережі одразу на потрібний канал і точку (BSSID) з останнього
+// пошуку: ESP-IDF не сканує всі канали заново, тож підключення займає 1–3 с замість 10+.
+inline void wifi_try_connect_now() {
   auto *w = wifi::global_wifi_component;
+  wifi::WiFiAP ap;
+  ap.set_ssid(try_ssid.c_str());
+  ap.set_password(try_psk.c_str());
+  int best = -1000;
+  for (auto &r : w->get_scan_result()) {
+    if (std::string(r.get_ssid().c_str()) != try_ssid || r.get_rssi() <= best) continue;
+    best = r.get_rssi();
+    ap.set_bssid(r.get_bssid());
+    ap.set_channel(r.get_channel());
+  }
+  w->set_sta(ap);  // лише в пам'яті, без збереження
+  try_reason = 0;
+  try_fails = 0;
+  try_start = millis();
+  try_state = TRY_CONNECTING;
+  w->start_connecting(ap);
+  if (setup_mode) setup_until = millis() + 10UL * 60UL * 1000UL;
+  ESP_LOGI("setup", "Пробую мережу «%s»%s", try_ssid.c_str(), best > -1000 ? " (канал і точка з пошуку)" : "");
+}
+
+inline void wifi_try_tick() {
+  auto *w = wifi::global_wifi_component;
+  if (scan_req) {
+    scan_req = false;
+    if (try_state != TRY_CONNECTING && try_state != TRY_PENDING) w->start_scanning();
+  }
+  if (try_state == TRY_PENDING) {
+    if (millis() - try_start >= 400) wifi_try_connect_now();
+    return;
+  }
+  if (try_state != TRY_CONNECTING) return;
   if (w->is_connected()) {
     w->save_wifi_sta(try_ssid, try_psk);  // тепер зберігаємо
     try_state = TRY_OK;
