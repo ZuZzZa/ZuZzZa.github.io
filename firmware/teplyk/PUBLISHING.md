@@ -59,3 +59,7 @@ entries of type `ota` / `full`, board `ESP32-C3`.
   `firmware.ota.bin` → the OTA image, `firmware.factory.bin` → the full image.
 - md5: `md5sum teplyk_vX.Y.Z_esp32c3.ota.bin`.
 - Changelog for the release notes: `CHANGELOG.md` in the firmware project.
+
+## First install
+
+User-facing steps for the very first flash and setup are in `firmware/teplyk/INSTALL.md`.
