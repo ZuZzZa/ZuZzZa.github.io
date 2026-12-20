@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.21.2 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.22.0 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -11,6 +11,10 @@
     limit: "Межа перегріву спрацювала",
     defPw: "Пароль за замовчуванням",
     pwNew: "Новий пароль сторінки",
+    ventEn: "Провітрювання: виявляти",
+    ventDrop: "Провітрювання: падіння, °C",
+    ventWin: "Провітрювання: за, хв",
+    ventPause: "Провітрювання: пауза, хв",
     mode: "Режим керування",
     srcMode: "Джерело даних",
     srcPrio: "Пріоритет джерела",
@@ -142,6 +146,9 @@
     "Для Rinnai (CN16). Якщо ESP вимкнеться, котел гріє сам по своєму пульту.": "For Rinnai (CN16). If the ESP goes off, the boiler heats on its own panel.",
     "Якщо ESP вимкнеться, котел не гріє.": "If the ESP goes off, the boiler does not heat.",
     "Мова": "Language",
+    "Провітрювання": "Airing", "Скасувати": "Cancel", "Падіння на": "Drop by", "За": "Within", "Не гріти": "Pause heating for",
+    "Якщо в зоні температура різко падає, вважати, що відчинили вікно, і не гріти її": "If a zone suddenly gets colder, assume a window is open and do not heat it",
+    "Вимкнено: котел гріє, навіть коли провітрюють.": "Off: the boiler heats even while airing.",
     "Стоїть пароль за замовчуванням": "The default password is in use",
     "Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Змініть його в налаштуваннях, у картці «Вхід на сторінку».": "Anyone on the network who knows “teplyk-setup” can control the boiler. Change it in Settings, in the “Page login” card.",
     "Пізніше": "Later", "Новий пароль": "New password", "Ще раз": "Repeat",
@@ -169,6 +176,8 @@
   };
   const durEN = (s) => s.replace(/(\d+) д(?![а-яіїє])/g, "$1 d").replace(/(\d+) год(?![а-яіїє])/g, "$1 h").replace(/(\d+) хв(?![а-яіїє])/g, "$1 min");
   const RX = [
+    [/^Провітрювання, ще (\d+) хв$/, (m) => `Airing, ${m[1]} min left`],
+    [/^Якщо за (.*) хв стане холодніше на (.*), зона (.*) хв не гріється \(лише тримає мінімум «Від'їзд»\)\. Скінчиться раніше, щойно знову потеплішає\.$/, (m) => `If it gets ${m[2]} colder within ${m[1]} min, the zone is not heated for ${m[3]} min (it only keeps the Away minimum). Ends early as soon as it warms up again.`],
     [/^Зона (\d+)$/, (m) => `Zone ${m[1]}`],
     [/^Назва датчика (\d+)$/, (m) => `Sensor ${m[1]} name`],
     [/^Керує: (.*?)(?: \((Bluetooth|через HA)\))?$/, (m) => `Controlled by: ${m[1] === "Провідний датчик" ? "Wired sensor" : m[1]}${m[2] ? ` (${m[2] === "через HA" ? "via HA" : "Bluetooth"})` : ""}`],
@@ -320,6 +329,10 @@
     details.card[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
     details.card[open]>summary{margin-bottom:8px}
     .hdr{display:flex;align-items:center;gap:12px}
+    .vent{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 10px;
+      border-radius:12px;font-size:13px;color:#2a7fb8;background:color-mix(in srgb,#3b82c4 14%,var(--card))}
+    .vent button{padding:6px 10px;font-size:12px;flex:none}
+    .vent.hide{display:none}
     .pwwarn{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;
       padding:12px 14px;margin:0 0 14px;border-radius:14px;font-size:13px;
       background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
@@ -360,6 +373,7 @@
       </div>
       <div class="big" id="zt${i}">—</div>
       <div class="mac" id="zmac${i}"></div>
+      <div class="vent hide" id="zvent${i}"><span id="zventT${i}"></span><button id="zventX${i}">Скасувати</button></div>
       <div class="set row" style="margin-top:8px"><span><span id="zlbl${i}">Ціль</span> <span class="label" id="zeff${i}"></span></span>${stepper(N.z(i, "ціль"), 0.5, 10, 30, "deg")}</div>
       <div class="set row" id="znight${i}"><span>Ціль вночі</span>${stepper(N.z(i, "ціль вночі"), 0.5, 10, 30, "deg")}</div>
       <details class="more"><summary>Додатково</summary>
@@ -373,7 +387,7 @@
     <h1><span id="ttl">Котел</span><span class="hdr"><span class="dot" id="conn" title="Зв'язок з пристроєм"></span>
       <button class="langb" id="langBtn"></button>
       <button class="gear" id="gear" aria-label="Налаштування"></button></span></h1>
-    <div class="sub" id="statusText">…</div>
+    <div class="sub hide" id="statusText">…</div>
     <div class="pwwarn hide" id="pwWarn">
       <div><b>Стоїть пароль за замовчуванням</b><div>Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Змініть його в налаштуваннях, у картці «Вхід на сторінку».</div></div>
       <button id="pwSkip">Пізніше</button>
@@ -505,6 +519,20 @@
       <div class="hint" id="tHint"></div>
     </details>
 
+    <details class="card ps" data-fold="vent">
+      <summary><span class="title">Провітрювання</span><span class="label" id="ventSum"></span></summary>
+      <div class="row">
+        <div class="label">Якщо в зоні температура різко падає, вважати, що відчинили вікно, і не гріти її</div>
+        <button class="switch" id="ventSw" aria-label="Провітрювання"></button>
+      </div>
+      <div id="ventSet">
+        <div class="set row" style="margin-top:8px"><span>Падіння на</span>${stepper(N.ventDrop, 0.1, 0.5, 3, "delta")}</div>
+        <div class="set row"><span>За</span>${stepper(N.ventWin, 1, 2, 14, "min")}</div>
+        <div class="set row"><span>Не гріти</span>${stepper(N.ventPause, 5, 5, 60, "min")}</div>
+      </div>
+      <div class="hint" id="ventHint"></div>
+    </details>
+
     <details class="card ps" data-fold="auth">
       <summary><span class="title">Вхід на сторінку</span><span class="label" id="authSum"></span></summary>
       <div class="label">Логін — admin. Новий пароль: 8–32 символи, латиниця, цифри, знаки.</div>
@@ -563,6 +591,8 @@
     try { localStorage.setItem("lang", lang === "en" ? "uk" : "en"); } catch (e) {}
     location.reload();
   };
+  $("ventSw").onclick = () => setSwitch(N.ventEn, !on("switch", N.ventEn));
+  [1, 2].forEach((i) => ($("zventX" + i).onclick = () => post(`/button/${enc(N.z(i, "скасувати провітрювання"))}/press`)));
   $("pwGo").onclick = () => {
     const a = $("pw1").value, b = $("pw2").value;
     const bad = a.length < 8 || a.length > 32 ? "Пароль має бути від 8 до 32 символів."
@@ -824,6 +854,19 @@
     const defPw = on("binary_sensor", N.defPw);
     $("pwWarn").classList.toggle("hide", !defPw || pwSkip);
     $("authSum").textContent = defPw ? "стандартний пароль" : "";
+    const ve = on("switch", N.ventEn);
+    $("ventSw").classList.toggle("on", ve);
+    $("ventSet").classList.toggle("hide", !ve);
+    $("ventSum").textContent = ve ? "увімкнено" : "вимкнено";
+    const vd = num(val("number", N.ventDrop)), vw = num(val("number", N.ventWin)), vp = num(val("number", N.ventPause));
+    $("ventHint").textContent = ve
+      ? `Якщо за ${vw ?? "…"} хв стане холодніше на ${vd != null ? deg(vd) : "…"}, зона ${vp ?? "…"} хв не гріється (лише тримає мінімум «Від'їзд»). Скінчиться раніше, щойно знову потеплішає.`
+      : "Вимкнено: котел гріє, навіть коли провітрюють.";
+    [1, 2].forEach((i) => {
+      const m = num(val("sensor", N.z(i, "провітрювання, хв")));
+      $("zvent" + i).classList.toggle("hide", !(m > 0));
+      $("zventT" + i).textContent = m > 0 ? `Провітрювання, ще ${m} хв` : "";
+    });
     const bp = on("switch", N.btProxy);
     $("bpSw").classList.toggle("on", bp);
     $("bpSum").textContent = bp ? "увімкнено" : "вимкнено";

@@ -10,6 +10,16 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.22.0 — 2026-12-20
+- Airing detection without window sensors: if a zone gets colder by 1.0 °C or more within 5 minutes,
+  the zone pauses for 20 minutes and only keeps the Away minimum. It ends early once the temperature
+  starts rising again. The zone card shows "Airing, N min left" with a Cancel button.
+- Settings → Airing: on/off switch (on by default), drop, window and pause length. New HA entities:
+  "Провітрювання: …" settings, "Датчик N: провітрювання, хв", "Датчик N: скасувати провітрювання".
+- The status line under the page title is gone: the same information is on the cards.
+- History chart updates every minute instead of every 10, so it matches "Today heating" right away
+  (the copy of the open hour is still written to flash every 10 minutes).
+
 ### 0.21.2 — 2026-12-20
 - Language switch moved to the page header, next to the settings button ("EN" / "UA"), so someone
   who does not read the current language can find it at once. The Language card in Settings is gone.
