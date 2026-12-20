@@ -899,6 +899,37 @@
           }
         ]
       }
+    },
+    {
+      "id": "teplyk",
+      "name": "Teplyk",
+      "repo": "Teplyk",
+      "vis": "private",
+      "icon": "flame",
+      "tag": "two-zone boiler thermostat",
+      "desc": "A smart thermostat for a gas boiler: switches it through the external-thermostat input, keeps two zones at their own temperatures, and works with or without Home Assistant.",
+      "long": [
+        "Teplyk sits between a gas boiler and the house. An ESP32-C3 closes a relay on the boiler's external-thermostat contacts, so the boiler's own panel stays in charge of hot water and safety, and Teplyk only decides when the heating runs. If the board ever dies, the relay falls back and the boiler simply works on its own again.",
+        "Temperatures come from cheap Xiaomi LYWSD03MMC sensors on custom pvvx firmware, read straight over Bluetooth or relayed from Home Assistant in the order you choose, with a wired DS18B20 as a last resort. Each zone has its own name, day and night targets and an overheat limit, and a schedule switches between home, eco and away modes.",
+        "Everything is set from a clean web page served by the device itself: no Home Assistant needed. Settings survive power cuts, heating time is logged hourly for a month, and new firmware arrives over the air from this site."
+      ],
+      "features": [
+        "Two zones with their own day / night targets and overheat limit",
+        "Bluetooth sensors (Xiaomi LYWSD03MMC, pvvx / BTHome) bound from the web page",
+        "Works standalone or with Home Assistant, with source priority and fallback",
+        "Schedule and modes: auto day / night, home, eco, away",
+        "30-day heating history with bar charts, stored in flash",
+        "Fail-safe: relay off = boiler runs on its own panel; timed heating if all sensors go quiet",
+        "Manual or internet time with country / city time zones",
+        "Over-the-air updates from this site"
+      ],
+      "photos": [],
+      "hw": [
+        "ESP32-C3 Super Mini",
+        "Wemos relay shield",
+        "Xiaomi LYWSD03MMC"
+      ],
+      "releases": []
     }
   ]
 }
