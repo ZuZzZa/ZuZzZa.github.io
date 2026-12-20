@@ -1,7 +1,7 @@
 # Teplyk — how a release is published here
 
 **Normal way:** update `firmware-src/teplyk/` (teplyk.yaml with a new
-`fw_version`, boiler-ui.js, CHANGELOG.md), then run the **Teplyk release**
+`fw_version`, teplyk-ui.js, CHANGELOG.md), then run the **Teplyk release**
 workflow by hand (Actions → Teplyk release → Run workflow). It builds with
 ESPHome 2026.12.1 and runs `firmware-src/teplyk/publish.py`, which writes
 everything below and commits it. It never runs on its own.
@@ -52,7 +52,7 @@ entries of type `ota` / `full`, board `ESP32-C3`.
 
 ## How the binaries are built
 
-- Source: `teplyk.yaml` (shared firmware) + `teplyk_net.h` + `boiler-ui.js` (web page, embedded
+- Source: `teplyk.yaml` (shared firmware) + `teplyk_net.h` + `teplyk-ui.js` (web page, embedded
   via `web_server.js_include`). The generic file has no Wi-Fi or API secrets:
   a new device starts the "Teplyk Setup" access point and is reachable as teplyk.local.
 - `esphome compile teplyk.yaml`, then take from `.esphome/build/teplyk/`:
