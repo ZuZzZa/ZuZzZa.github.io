@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.20.0 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.20.1 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -9,6 +9,7 @@
     heating: "Котел гріє",
     failsafe: "Аварійний режим активний",
     limit: "Межа перегріву спрацювала",
+    defPw: "Пароль за замовчуванням",
     mode: "Режим керування",
     srcMode: "Джерело даних",
     srcPrio: "Пріоритет джерела",
@@ -140,6 +141,9 @@
     "Для Rinnai (CN16). Якщо ESP вимкнеться, котел гріє сам по своєму пульту.": "For Rinnai (CN16). If the ESP goes off, the boiler heats on its own panel.",
     "Якщо ESP вимкнеться, котел не гріє.": "If the ESP goes off, the boiler does not heat.",
     "Мова": "Language",
+    "Стоїть пароль за замовчуванням": "The default password is in use",
+    "Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Задайте свій пароль у файлі пристрою (web_password) і перепрошийте.": "Anyone on the network who knows “teplyk-setup” can control the boiler. Set your own password in the device file (web_password) and reflash.",
+    "Пізніше": "Later",
     "Оновити прошивку? Котел на хвилину зупиниться, потім пристрій перезапуститься сам.": "Update the firmware? The boiler stops for a minute, then the device restarts by itself.",
     "Перезапустити ESP? Котел на кілька секунд зупиниться.": "Restart the ESP? The boiler stops for a few seconds.",
     "Увімкнути Bluetooth-проксі? Пристрій перезапуститься на кілька секунд.": "Turn the Bluetooth proxy on? The device restarts for a few seconds.",
@@ -309,6 +313,11 @@
     details.card[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
     details.card[open]>summary{margin-bottom:8px}
     .hdr{display:flex;align-items:center;gap:12px}
+    .pwwarn{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;
+      padding:12px 14px;margin:0 0 14px;border-radius:14px;font-size:13px;
+      background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+    .pwwarn b{color:var(--warn);display:block;margin-bottom:2px;font-size:14px}
+    .pwwarn button{flex:none;padding:8px 12px;font-size:13px}
     .gear{width:38px;height:38px;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--btn)}
     .gear svg{width:20px;height:20px;stroke:var(--fg);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     main[data-tab=set] .sub{display:none}
@@ -356,6 +365,10 @@
     <h1><span id="ttl">Котел</span><span class="hdr"><span class="dot" id="conn" title="Зв'язок з пристроєм"></span>
       <button class="gear" id="gear" aria-label="Налаштування"></button></span></h1>
     <div class="sub" id="statusText">…</div>
+    <div class="pwwarn hide" id="pwWarn">
+      <div><b>Стоїть пароль за замовчуванням</b><div>Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Задайте свій пароль у файлі пристрою (web_password) і перепрошийте.</div></div>
+      <button id="pwSkip">Пізніше</button>
+    </div>
 
     <div class="stack pm">
     <section class="card">
@@ -538,6 +551,10 @@
       location.reload();
     };
   });
+  $("pwSkip").onclick = () => {
+    try { localStorage.setItem("pwSkip", "1"); } catch (e) {}
+    $("pwWarn").classList.add("hide");
+  };
   $("tzSel").onchange = (e) => setSelect(N.tz, e.target.value);
   $("tsrc").querySelectorAll("button").forEach((b) => (b.onclick = () => setSelect(N.tsrc, b.dataset.v)));
   const p2 = (n) => String(n).padStart(2, "0");
@@ -779,6 +796,9 @@
       ? "Для Rinnai (CN16). Якщо ESP вимкнеться, котел гріє сам по своєму пульту."
       : lg ? "Якщо ESP вимкнеться, котел не гріє." : "";
 
+    let pwSkip = false;
+    try { pwSkip = localStorage.getItem("pwSkip") === "1"; } catch (e) {}
+    $("pwWarn").classList.toggle("hide", !on("binary_sensor", N.defPw) || pwSkip);
     const bp = on("switch", N.btProxy);
     $("bpSw").classList.toggle("on", bp);
     $("bpSum").textContent = bp ? "увімкнено" : "вимкнено";

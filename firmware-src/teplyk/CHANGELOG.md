@@ -10,6 +10,10 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.20.1 — 2026-12-20
+- Warning banner at the top of the page while the default password is in use, with a "Later" button
+  that hides it in this browser. New diagnostic entity "Пароль за замовчуванням".
+
 ### 0.20.0 — 2026-12-20
 - The device page now asks for a login, as in Star Keeper: user `admin`, password `teplyk-setup`
   by default. A device file can set its own (`web_user`, `web_password` in substitutions).

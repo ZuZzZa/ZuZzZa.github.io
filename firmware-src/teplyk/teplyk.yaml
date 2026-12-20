@@ -1,9 +1,9 @@
-# teplyk.yaml — версія 0.20.0
+# teplyk.yaml — версія 0.20.1
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.20.0"
+  fw_version: "0.20.1"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
@@ -581,6 +581,12 @@ text_sensor:
     update_interval: never
 
 binary_sensor:
+  # Сторінка показує попередження, поки стоїть пароль за замовчуванням
+  - platform: template
+    id: default_pw
+    name: "Пароль за замовчуванням"
+    entity_category: diagnostic
+    lambda: 'return std::string("${web_password}") == "teplyk-setup";'
   - platform: template
     id: heating_bs
     name: "Котел гріє"
