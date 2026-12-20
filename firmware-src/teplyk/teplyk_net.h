@@ -44,7 +44,6 @@ button.go:disabled{opacity:.5}.lang{border:0;border-radius:12px;background:var(-
 .scan{display:flex;gap:12px;align-items:center;padding:10px 4px}
 .spin{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--heat);animation:sp 0.9s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-#rf.busy{animation:sp 0.9s linear infinite;pointer-events:none;opacity:.6}
 .again{width:100%;padding:12px;border:0;border-radius:12px;background:var(--btn);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 .done{text-align:center;padding:26px 18px}.done .big{font-size:40px}.hide{display:none}
 </style></head><body><main>
@@ -66,15 +65,16 @@ var sel="",$=function(i){return document.getElementById(i)},nets=[];
 function tx(){var t=T[L];document.documentElement.lang=L;$("sub").textContent=t.sub;$("tNets").textContent=t.nets;$("other").textContent=t.other;$("ssid").placeholder=t.ssid;$("tPass").textContent=t.pass;$("save").textContent=t.save;$("std").textContent=t.std;$("lg").textContent=t.lang;$("rf").title=t.rf;$("rf").setAttribute("aria-label",t.rf);draw()}
 function bars(r){var n=r>-55?4:r>-65?3:r>-75?2:1,s='<span class="bars">';for(var i=1;i<=4;i++)s+='<i class="'+(i<=n?"f":"")+'" style="height:'+(i*3+2)+'px"></i>';return s+"</span>"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function draw(){var t=T[L],h="";$("rf").classList.toggle("busy",nets===null);if(nets===null)h='<div class="scan"><span class="spin"></span><div><div>'+t.scan+'</div><div class="hint" style="margin:2px 0 0">'+t.scanH+"</div></div></div>";
+function draw(){var t=T[L],h="";$("rf").classList.toggle("hide",!(nets&&nets.length));if(nets===null)h='<div class="scan"><span class="spin"></span><div><div>'+t.scan+'</div><div class="hint" style="margin:2px 0 0">'+t.scanH+"</div></div></div>";
 else if(!nets.length)h='<div class="hint" style="margin:4px 0 10px">'+t.none+'</div><button class="again" onclick="refresh()">↻ '+t.again+"</button>";
 else nets.forEach(function(n,i){h+='<button class="net'+(n.ssid===sel?" sel":"")+'" data-i="'+i+'"><span class="n">'+esc(n.ssid)+"</span>"+(n.lock?"🔒":'<span class="l">'+t.open+"</span>")+bars(n.rssi)+"</button>"});
 $("nets").innerHTML=h;Array.prototype.forEach.call(document.querySelectorAll(".net"),function(b){b.onclick=function(){sel=nets[+b.dataset.i].ssid;$("ssid").classList.add("hide");$("ssid").value="";draw();$("psk").focus()}})}
 var tries=0,tm=0,gen=0;
 function load(g){if(g!==undefined&&g!==gen)return;g=gen;clearTimeout(tm);fetch("/config.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m={};(j.aps||[]).forEach(function(a){if(a.ssid&&(!m[a.ssid]||m[a.ssid].rssi<a.rssi))m[a.ssid]=a});
-var l=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.rssi-a.rssi});tries++;
+var l=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.rssi-a.rssi});tries++;if(!l.length&&(tries==1||tries==8))scan();
 if(g!==gen)return;if(l.length||tries>12){nets=l;draw()}else if(nets===null)draw();tm=setTimeout(function(){load(g)},l.length?15000:3000)}).catch(function(){tries++;tm=setTimeout(function(){load(g)},3000)})}
-function refresh(){gen++;tries=0;nets=null;draw();load()}
+function scan(){return fetch("/scan",{cache:"no-store"}).catch(function(){})}
+function refresh(){gen++;tries=0;nets=null;draw();clearTimeout(tm);scan().then(function(){var g=gen;tm=setTimeout(function(){load(g)},4000)})}
 $("lg").onclick=function(){L=L=="uk"?"en":"uk";try{localStorage.setItem("lang",L)}catch(e){}tx()};
 $("other").onclick=function(){sel="";$("ssid").classList.remove("hide");$("ssid").focus();draw()};
 $("save").onclick=function(){var s=$("ssid").classList.contains("hide")?sel:$("ssid").value.trim();if(!s){$("hint").textContent=T[L].pick;return}
@@ -97,6 +97,13 @@ class SetupPage : public AsyncWebHandler {
     return !(url == "/config.json" || url == "/wifisave" || url == "/setup");
   }
   void handleRequest(AsyncWebServerRequest *request) override {
+    char url_buf[AsyncWebServerRequest::URL_BUF_SIZE];
+    StringRef url = request->url_to(url_buf);
+    if (url == "/scan") {  // кнопка «Шукати ще раз»: новий пошук мереж на платі
+      wifi::global_wifi_component->start_scanning();
+      request->send(200, "text/plain", "ok");
+      return;
+    }
     auto *resp = request->beginResponse(200, "text/html", reinterpret_cast<const uint8_t *>(SETUP_HTML),
                                         sizeof(SETUP_HTML) - 1);
     resp->addHeader("Cache-Control", "no-store");

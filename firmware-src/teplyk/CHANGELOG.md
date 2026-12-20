@@ -19,7 +19,9 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
   with the setup page for 10 minutes, blue LED blinking. Saved Wi-Fi is kept and used again if nothing new is
   chosen; hold 3 s again to leave early. Holding 10 s still resets the page password.
 - Setup page: a spinner with "Looking for networks nearby, up to 30 seconds" while the board scans; the list
-  refreshes on its own, and if nothing is found there is a "Search again" button (plus a refresh icon).
+  refreshes on its own, and if nothing is found there is a "Search again" button (plus a refresh icon next to a
+  found list). If the list is empty the page asks the board for a fresh Wi-Fi scan (new `/scan` address) instead of
+  waiting for an old one.
 - Page login uses digest authentication, so the password is no longer sent in an easily reversible form.
 - "Later" on the default-password banner now hides it (it did nothing before).
 - Page script renamed from `boiler-ui.js` to `teplyk-ui.js`. Put the new file next to `teplyk.yaml`.
