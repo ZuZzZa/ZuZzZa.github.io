@@ -1,0 +1,1709 @@
+# teplyk.yaml — версія 0.22.0
+# Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
+# створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
+substitutions:
+  # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
+  fw_version: "0.22.0"
+  # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
+  # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
+  update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
+  # Ім'я за замовчуванням: у роутері teplyk-XXXXXX (хвіст з MAC), сторінка —
+  # http://teplyk.local, точка доступу для налаштування — Teplyk-XXXX.
+  # Перейменування — у файлі свого пристрою (як boiler.yaml).
+  name: teplyk
+  friendly_name: "Теплик"
+  mac_suffix: "true"
+  # коротка адреса .local замість імені з хвостом ("" — не міняти)
+  mdns_name: "teplyk"
+  # назва точки доступу Teplyk-XXXX з кінцем MAC ("false" — як у wifi: ap: ssid)
+  ap_auto: "true"
+  # логін і пароль сторінки пристрою
+  web_user: "admin"
+  web_password: "teplyk-setup"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: ${mac_suffix}
+  includes:
+    - teplyk_net.h
+  # Версія видна в HA: Пристрої -> Котел -> Прошивка
+  project:
+    name: "igor.boiler-thermostat"
+    version: "${fw_version}"
+  on_boot:
+  # До старту Wi-Fi: назва точки доступу Teplyk-XXXX (кінець MAC)
+  - priority: 600
+    then:
+      - lambda: |-
+          if (!${ap_auto}) return;
+          uint8_t mac[6];
+          get_mac_address_raw(mac);
+          char ssid[24];
+          snprintf(ssid, sizeof(ssid), "Teplyk-%02X%02X", mac[4], mac[5]);
+          auto ap = wifi::global_wifi_component->get_ap();
+          ap.set_ssid(ssid);
+          wifi::global_wifi_component->set_ap(ap);
+  - priority: -100
+    then:
+      # Пароль сторінки, змінений на самому пристрої (якщо змінювали)
+      - lambda: |-
+          if (id(pw_custom)[0] != 0)
+            web_server_base::global_web_server_base->set_auth_password(id(pw_custom).data());
+      # Виставити реле згідно зі збереженою логікою (котел поки не гріє)
+      - script.execute: apply_relay
+      - script.execute: apply_tz
+      - lambda: |-
+          if (id(time_src).active_index().value_or(0) == 1 && id(man_saved) > 1600000000) {
+            id(man_epoch) = id(man_saved); id(man_ms) = millis(); id(man_approx) = true;
+            id(ha_time).set_epoch_time(id(man_saved));
+          }
+      # Відновити лічильники роботи котла за сьогодні
+      - lambda: |-
+          id(heat_today) = id(heat_today_saved);
+          id(cycles_today) = id(cycles_saved);
+
+# Плата: ESP32-C3 Super Mini
+esp32:
+  variant: esp32c3
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+logger:
+
+# Налаштування пишуться у флеш через 5 с після зміни,
+# тож переживають вимкнення світла.
+preferences:
+  flash_write_interval: 5s
+
+api:
+  # Не перезавантажуватися, якщо HA немає (режим "Тільки Bluetooth")
+  reboot_timeout: 0s
+  # Канал HA: Home Assistant сам надсилає температуру зони.
+  # Датчик і зона вибираються в HA шаблоном автоматизації
+  # "Котел: датчик зони через HA" (blueprints/boiler_zone_sensor.yaml).
+  # У HA це дія esphome.boiler_zone_temperature.
+  actions:
+    - action: zone_temperature
+      variables:
+        zone: int
+        temperature: float
+        entity: string
+      then:
+        - lambda: |-
+            if (std::isnan(temperature)) return;
+            uint32_t now = millis();
+            if (zone == 1) {
+              id(t1h) = temperature; id(s1h) = now;
+              if (id(ha_ent1).state != entity) id(ha_ent1).publish_state(entity);
+            } else if (zone == 2) {
+              id(t2h) = temperature; id(s2h) = now;
+              if (id(ha_ent2).state != entity) id(ha_ent2).publish_state(entity);
+            }
+
+ota:
+  - platform: esphome
+  # Оновлення з хаба прошивок по HTTPS (кнопка «Оновити» на сторінці)
+  - platform: http_request
+
+http_request:
+  timeout: 20s
+
+update:
+  - platform: http_request
+    id: fw_update
+    name: "Прошивка"
+    source: ${update_manifest}
+    update_interval: 6h
+
+# Wi-Fi: мережа задається у файлі пристрою або через точку доступу
+# «Teplyk Setup» (captive portal) / Improv по USB
+wifi:
+  # C3 Super Mini погано чіпляється на повній потужності
+  output_power: 8.5dB
+  # у роутері ім'я з хвостом, а сторінка — за короткою адресою .local
+  on_connect:
+    - lambda: |-
+        std::string m = "${mdns_name}";
+        if (!m.empty()) mdns_hostname_set(m.c_str());
+  # Як у Star Keeper: точка доступу через 5 хв без мережі (і одразу, якщо мережу
+  # не налаштовано), спроби підключення тривають; через 60 хв без мережі — перезапуск.
+  reboot_timeout: 60min
+  ap:
+    ssid: "Teplyk Setup"        # замінюється на Teplyk-XXXX під час запуску (ap_auto)
+    password: "teplyk-setup"
+    ap_timeout: 5min
+
+captive_portal:
+
+# Час для розкладу і обліку роботи: з інтернету, запасний - з HA
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Kyiv
+  - platform: homeassistant
+    id: ha_time
+    timezone: Europe/Kyiv
+improv_serial:
+
+# Власна сторінка керування: http://boiler.local
+# Файл boiler-ui.js має лежати поруч з цим yaml (папка esphome у HA).
+web_server:
+  port: 80
+  version: 3
+  js_url: ""
+  js_include: "boiler-ui.js"
+  # Вхід на сторінку (як у Star Keeper). Свій пароль — у файлі пристрою
+  # (substitutions: web_password). Змінити зі сторінки поки не можна.
+  auth:
+    username: ${web_user}
+    password: ${web_password}
+
+# ---------------------------------------------------------------
+# Bluetooth: ESP сама слухає датчики Xiaomi з прошивкою pvvx (BTHome v2),
+# без Home Assistant. Пасивне сканування, щоб не заважати Wi-Fi.
+# ---------------------------------------------------------------
+# Bluetooth-проксі для Home Assistant: лише пасивний (пересилає те, що
+# пристрої транслюють; без підключень — C3 має одне радіо на Wi-Fi і BT).
+# Вмикається перемикачем «Bluetooth-проксі для HA», за замовчуванням вимкнено.
+bluetooth_proxy:
+  active: false
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+    interval: 320ms
+    window: 30ms
+  on_ble_advertise:
+    - then:
+        - lambda: |-
+            // Довжини об'єктів BTHome v2 (0 = невідомий, далі не розбираємо)
+            static const uint8_t LEN[0x53] = {
+              1,1,2,2,3,3,2,2,2,1,3,3,2,2,2,1, 1,1,2,2,2,1,1,1,1,1,1,1,1,1,1,1,
+              1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1, 0,0,0,0,0,0,0,0,0,0,1,0,2,2,4,2,
+              2,2,3,2,2,2,1,2,2,2,2,3,4,4,4,4, 4,2,2 };
+            for (auto &sd : x.get_service_datas()) {
+              if (!(sd.uuid == esp32_ble::ESPBTUUID::from_uint16(0xFCD2))) continue;
+              const auto &d = sd.data;
+              if (d.size() < 3) continue;
+              if ((d[0] & 0x01) || ((d[0] >> 5) != 2)) continue;   // шифровані / не v2
+              float t = NAN;
+              size_t i = 1;
+              while (i < d.size()) {
+                uint8_t oid = d[i++];
+                if (oid >= sizeof(LEN) || LEN[oid] == 0) break;
+                uint8_t len = LEN[oid];
+                if (i + len > d.size()) break;
+                int16_t v16 = (int16_t)(d[i] | (d[i + 1] << 8));
+                if (oid == 0x02) t = v16 * 0.01f;
+                else if (oid == 0x45 && std::isnan(t)) t = v16 * 0.1f;
+                i += len;
+              }
+              if (std::isnan(t)) continue;
+
+              uint64_t a = x.address_uint64();
+              char mac[18];
+              snprintf(mac, sizeof(mac), "%02X:%02X:%02X:%02X:%02X:%02X",
+                       (unsigned)((a >> 40) & 0xFF), (unsigned)((a >> 32) & 0xFF),
+                       (unsigned)((a >> 24) & 0xFF), (unsigned)((a >> 16) & 0xFF),
+                       (unsigned)((a >> 8) & 0xFF), (unsigned)(a & 0xFF));
+              uint32_t now = millis();
+
+              // список знайдених датчиків для сторінки
+              auto &ft = id(found_temp);
+              if (ft.count(a) || ft.size() < 12) {
+                ft[a] = t;
+                id(found_seen)[a] = now;
+                id(found_rssi)[a] = x.get_rssi();
+              }
+
+              auto norm = [](const std::string &s) {
+                std::string r;
+                for (char c : s) if (isxdigit((unsigned char) c)) r += (char) toupper((unsigned char) c);
+                return r;
+              };
+              std::string m = norm(mac);
+              if (norm(id(mac1).state) == m) { id(t1b) = t; id(s1b) = now; }
+              if (norm(id(mac2).state) == m) { id(t2b) = t; id(s2b) = now; }
+            }
+
+# ---------------------------------------------------------------
+# Провідний аварійний датчик DS18B20 (необов'язковий).
+# Дані -> один з GPIO 3, 5, 6, 7, 10; живлення 3.3V, земля G,
+# підтяжка 4.7 кОм між даними і 3.3V. Пін вибирається на сторінці вручну
+# або кнопкою "Знайти" (шукає один раз). За замовчуванням "Вимкнено":
+# тоді датчик не опитується взагалі. ESPHome бачить провідні датчики,
+# підключені на момент старту, тож після підключення перезапустіть ESP.
+# Не використовуються: 2, 8, 9 (завантаження), 4 (реле),
+# 18, 19 (USB), 20, 21 (UART).
+# Якщо датчик не підключено, все працює і без нього.
+# ---------------------------------------------------------------
+one_wire:
+  - platform: gpio
+    id: ow_3
+    pin: GPIO3
+  - platform: gpio
+    id: ow_5
+    pin: GPIO5
+  - platform: gpio
+    id: ow_6
+    pin: GPIO6
+  - platform: gpio
+    id: ow_7
+    pin: GPIO7
+  - platform: gpio
+    id: ow_10
+    pin: GPIO10
+
+# ---------------------------------------------------------------
+# Внутрішній стан
+# ---------------------------------------------------------------
+globals:
+  # температура і час (мс) останнього значення: по кожному датчику
+  # окремо з Home Assistant (h) і з Bluetooth (b)
+  - {id: t1h, type: float, initial_value: 'NAN'}
+  - {id: t1b, type: float, initial_value: 'NAN'}
+  - {id: t2h, type: float, initial_value: 'NAN'}
+  - {id: t2b, type: float, initial_value: 'NAN'}
+  - {id: s1h, type: uint32_t, initial_value: '0'}
+  - {id: s1b, type: uint32_t, initial_value: '0'}
+  - {id: s2h, type: uint32_t, initial_value: '0'}
+  - {id: s2b, type: uint32_t, initial_value: '0'}
+  - {id: s3, type: uint32_t, initial_value: '0'}       # провідний датчик
+  - {id: ds_search, type: bool, initial_value: 'false'}       # іде пошук
+  - {id: ds_search_until, type: uint32_t, initial_value: '0'}
+  # Облік роботи котла: секунди нагріву і кількість вмикань.
+  # Робочі лічильники в RAM, у флеш зберігаються раз на 10 хв (щоб не зношувати).
+  - {id: heat_today, type: uint32_t, initial_value: '0'}
+  - {id: cycles_today, type: uint32_t, initial_value: '0'}
+  - {id: heat_today_saved, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: cycles_saved, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: heat_yday, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: cycles_yday, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: stat_day, type: int, restore_value: true, initial_value: '-1'}
+  - {id: save_tick, type: int, initial_value: '0'}
+  # Провітрювання: до якого моменту (millis, 0 — ні), коли почалося, мінімум за цей час
+  - {id: vent_until1, type: uint32_t, initial_value: '0'}
+  - {id: vent_until2, type: uint32_t, initial_value: '0'}
+  - {id: vent_start1, type: uint32_t, initial_value: '0'}
+  - {id: vent_start2, type: uint32_t, initial_value: '0'}
+  - {id: vent_min1, type: float, initial_value: '0'}
+  - {id: vent_min2, type: float, initial_value: '0'}
+  # Пароль сторінки, заданий на самому пристрої (порожньо — з прошивки, web_password)
+  - {id: pw_custom, type: 'std::array<char,33>', restore_value: true, initial_value: 'std::array<char,33>{}'}
+  # Ручний час: epoch у момент man_ms; man_saved — у флеш раз на 10 хв,
+  # щоб після вимкнення світла годинник продовжив (відстане на час без живлення)
+  - {id: man_epoch, type: uint32_t, initial_value: '0'}
+  - {id: man_ms, type: uint32_t, initial_value: '0'}
+  - {id: man_saved, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: man_approx, type: bool, initial_value: 'false'}
+  # Історія для графіка: 720 годин (30 діб) по 5 байтів:
+  # [мітка години 2 б][хвилин нагріву][темп. зони 1][темп. зони 2].
+  # Поточна година накопичується в RAM, її копія пишеться у флеш раз на 10 хв.
+  - {id: hist, type: 'std::array<uint8_t,3600>', restore_value: true, initial_value: 'std::array<uint8_t,3600>{}'}
+  - {id: h_lh, type: int32_t, initial_value: '-1'}     # поточна година (місцева, від 1970)
+  - {id: h_heat, type: uint32_t, initial_value: '0'}   # секунд нагріву в цій годині
+  - {id: h_s1, type: float, initial_value: '0'}
+  - {id: h_n1, type: int, initial_value: '0'}
+  - {id: h_s2, type: float, initial_value: '0'}
+  - {id: h_n2, type: int, initial_value: '0'}
+  - {id: h_pub, type: int, initial_value: '0'}
+  # Копія незакритої години у флеші (раз на 10 хв), щоб обрив живлення
+  # забирав щонайбільше 10 хвилин історії
+  - {id: hs_lh, type: int32_t, restore_value: true, initial_value: '-1'}
+  - {id: hs_heat, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: hs_s1, type: float, restore_value: true, initial_value: '0'}
+  - {id: hs_n1, type: int, restore_value: true, initial_value: '0'}
+  - {id: hs_s2, type: float, restore_value: true, initial_value: '0'}
+  - {id: hs_n2, type: int, restore_value: true, initial_value: '0'}
+  - id: heat_on            # чи гріє котел зараз
+    type: bool
+    initial_value: 'false'
+  - id: last_switch        # коли востаннє перемикали котел
+    type: uint32_t
+    initial_value: '0'
+  - id: failsafe_active
+    type: bool
+    initial_value: 'false'
+  - id: failsafe_start
+    type: uint32_t
+    initial_value: '0'
+  - id: limit_active       # спрацювала межа перегріву
+    type: bool
+    initial_value: 'false'
+  - id: found_temp
+    type: 'std::map<uint64_t, float>'
+  - id: found_seen
+    type: 'std::map<uint64_t, uint32_t>'
+  - id: found_rssi
+    type: 'std::map<uint64_t, int>'
+
+# ---------------------------------------------------------------
+# Датчики
+# ---------------------------------------------------------------
+sensor:
+  # Скільки хвилин ще триває провітрювання в зоні (0 — ні)
+  - platform: template
+    id: vent1_min
+    name: "Датчик 1: провітрювання, хв"
+    unit_of_measurement: "min"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: vent2_min
+    name: "Датчик 2: провітрювання, хв"
+    unit_of_measurement: "min"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: z1_temp
+    name: "Датчик 1: температура"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: never
+  - platform: template
+    id: z2_temp
+    name: "Датчик 2: температура"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: never
+
+  - platform: dallas_temp
+    id: ds_3
+    one_wire_id: ow_3
+    internal: true
+    update_interval: never      # опитується лише вибраний пін (див. interval)
+    on_value:
+      then:
+        - lambda: |-
+            if (std::isnan(x)) return;
+            if (id(ds_search)) {
+              id(ds_search) = false;
+              auto call = id(wired_pin).make_call();
+              call.set_option("GPIO3");
+              call.perform();
+            }
+            if (id(wired_pin).current_option() != std::string("GPIO3")) return;
+            id(s3) = millis();
+            id(wired_temp).publish_state(x);
+            if (id(wired_found).state != "Знайдено на GPIO3")
+              id(wired_found).publish_state("Знайдено на GPIO3");
+  - platform: dallas_temp
+    id: ds_5
+    one_wire_id: ow_5
+    internal: true
+    update_interval: never      # опитується лише вибраний пін (див. interval)
+    on_value:
+      then:
+        - lambda: |-
+            if (std::isnan(x)) return;
+            if (id(ds_search)) {
+              id(ds_search) = false;
+              auto call = id(wired_pin).make_call();
+              call.set_option("GPIO5");
+              call.perform();
+            }
+            if (id(wired_pin).current_option() != std::string("GPIO5")) return;
+            id(s3) = millis();
+            id(wired_temp).publish_state(x);
+            if (id(wired_found).state != "Знайдено на GPIO5")
+              id(wired_found).publish_state("Знайдено на GPIO5");
+  - platform: dallas_temp
+    id: ds_6
+    one_wire_id: ow_6
+    internal: true
+    update_interval: never      # опитується лише вибраний пін (див. interval)
+    on_value:
+      then:
+        - lambda: |-
+            if (std::isnan(x)) return;
+            if (id(ds_search)) {
+              id(ds_search) = false;
+              auto call = id(wired_pin).make_call();
+              call.set_option("GPIO6");
+              call.perform();
+            }
+            if (id(wired_pin).current_option() != std::string("GPIO6")) return;
+            id(s3) = millis();
+            id(wired_temp).publish_state(x);
+            if (id(wired_found).state != "Знайдено на GPIO6")
+              id(wired_found).publish_state("Знайдено на GPIO6");
+  - platform: dallas_temp
+    id: ds_7
+    one_wire_id: ow_7
+    internal: true
+    update_interval: never      # опитується лише вибраний пін (див. interval)
+    on_value:
+      then:
+        - lambda: |-
+            if (std::isnan(x)) return;
+            if (id(ds_search)) {
+              id(ds_search) = false;
+              auto call = id(wired_pin).make_call();
+              call.set_option("GPIO7");
+              call.perform();
+            }
+            if (id(wired_pin).current_option() != std::string("GPIO7")) return;
+            id(s3) = millis();
+            id(wired_temp).publish_state(x);
+            if (id(wired_found).state != "Знайдено на GPIO7")
+              id(wired_found).publish_state("Знайдено на GPIO7");
+  - platform: dallas_temp
+    id: ds_10
+    one_wire_id: ow_10
+    internal: true
+    update_interval: never      # опитується лише вибраний пін (див. interval)
+    on_value:
+      then:
+        - lambda: |-
+            if (std::isnan(x)) return;
+            if (id(ds_search)) {
+              id(ds_search) = false;
+              auto call = id(wired_pin).make_call();
+              call.set_option("GPIO10");
+              call.perform();
+            }
+            if (id(wired_pin).current_option() != std::string("GPIO10")) return;
+            id(s3) = millis();
+            id(wired_temp).publish_state(x);
+            if (id(wired_found).state != "Знайдено на GPIO10")
+              id(wired_found).publish_state("Знайдено на GPIO10");
+
+  # Температура вибраного провідного датчика
+  - platform: template
+    id: wired_temp
+    name: "Провідний датчик: температура"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: never
+
+  # По якій температурі зараз керується котел
+  - platform: template
+    id: ctrl_temp
+    name: "Керує: температура"
+    unit_of_measurement: "°C"
+    device_class: temperature
+    accuracy_decimals: 1
+    update_interval: never
+  - platform: template
+    id: ctrl_target
+    name: "Керує: ціль"
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    update_interval: never
+
+  # Облік роботи котла
+  - platform: template
+    id: heat_today_h
+    name: "Нагрів сьогодні"
+    unit_of_measurement: "h"
+    accuracy_decimals: 2
+    state_class: total_increasing
+    update_interval: never
+  - platform: template
+    id: heat_yday_h
+    name: "Нагрів вчора"
+    unit_of_measurement: "h"
+    accuracy_decimals: 2
+    update_interval: never
+  - platform: template
+    id: cycles_today_s
+    name: "Вмикань сьогодні"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: cycles_yday_s
+    name: "Вмикань вчора"
+    accuracy_decimals: 0
+    update_interval: never
+
+  - platform: wifi_signal
+    name: "WiFi сигнал"
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: uptime
+    name: "Аптайм"
+    update_interval: 60s
+    entity_category: diagnostic
+
+text_sensor:
+  # Яка сутність HA надсилає температуру в зону (з автоматизації HA)
+  - platform: template
+    id: ha_ent1
+    name: "Датчик 1: сутність HA"
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: ha_ent2
+    name: "Датчик 2: сутність HA"
+    entity_category: diagnostic
+    update_interval: never
+  # Який датчик зараз керує котлом (назва зони + джерело)
+  - platform: template
+    id: ctrl_name
+    name: "Керує: датчик"
+    update_interval: never
+  # Який режим зараз діє: Вдома / Еко / Від'їзд
+  - platform: template
+    id: active_mode
+    name: "Активний режим"
+    update_interval: never
+  # Стан провідного датчика: знайдено на ... / шукаю / не знайдено
+  - platform: template
+    id: wired_found
+    name: "Провідний датчик: стан"
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: fw_version_text
+    name: "Версія прошивки"
+    entity_category: diagnostic
+    update_interval: 3600s
+    lambda: 'return {"${fw_version}"};'
+  # Історія для графіка на сторінці: "година|24 години|30 діб",
+  # кожен запис "хвилини,темп1*10,темп2*10" або "-". У HA вимкнено (рядок довгий).
+  # Час на пристрої: "14:05, нд 20.12" + звідки взято
+  - platform: template
+    id: clock_text
+    name: "Час на пристрої"
+    entity_category: diagnostic
+    update_interval: 60s
+    lambda: |-
+      bool manual = id(time_src).active_index().value_or(0) == 1;
+      auto tm = id(sntp_time).now();
+      std::string src = manual ? (id(man_approx) ? "вручну, після перезапуску — перевірте" : "вручну") : "інтернет";
+      if (!tm.is_valid()) return {manual ? "не встановлено" : "не синхронізовано"};
+      return {tm.strftime("%H:%M, %d.%m.%Y") + " · " + src};
+  - platform: template
+    id: hist_text
+    name: "Історія"
+    entity_category: diagnostic
+    disabled_by_default: true
+    update_interval: never
+  - platform: template
+    id: status_text
+    name: "Стан"
+    update_interval: never
+  # Звідки зараз береться температура датчика: HA / BT / пусто
+  - platform: template
+    id: src1
+    name: "Датчик 1: джерело"
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    id: src2
+    name: "Датчик 2: джерело"
+    entity_category: diagnostic
+    update_interval: never
+  # Знайдені поруч датчики: "MAC,темп,rssi;..."
+  - platform: template
+    id: found_list
+    name: "Знайдені датчики"
+    entity_category: diagnostic
+    update_interval: never
+
+binary_sensor:
+  # Сторінка показує попередження, поки стоїть пароль за замовчуванням
+  - platform: template
+    id: default_pw
+    name: "Пароль за замовчуванням"
+    entity_category: diagnostic
+    lambda: 'return id(pw_custom)[0] == 0 && std::string("${web_password}") == "teplyk-setup";'
+
+  # Кнопка BOOT на платі: утримати 10 с — скинути пароль сторінки до заводського
+  - platform: gpio
+    id: boot_btn
+    internal: true
+    pin:
+      number: GPIO9
+      inverted: true
+      mode: INPUT_PULLUP
+      ignore_strapping_warning: true
+    on_click:
+      min_length: 10s
+      max_length: 60s
+      then:
+        - lambda: |-
+            id(pw_custom).fill(0);
+            web_server_base::global_web_server_base->set_auth_password("${web_password}");
+            ESP_LOGW("auth", "Пароль сторінки скинуто кнопкою BOOT");
+  - platform: template
+    id: heating_bs
+    name: "Котел гріє"
+  - platform: template
+    id: failsafe_sensor
+    name: "Аварійний режим активний"
+    device_class: problem
+  - platform: template
+    id: limit_bs
+    name: "Межа перегріву спрацювала"
+    device_class: heat
+
+# ---------------------------------------------------------------
+# Налаштування датчиків (змінюються зі сторінки або з HA)
+# ---------------------------------------------------------------
+text:
+  # Зміна пароля сторінки з самої сторінки. optimistic: false — значення
+  # ніде не показується і не відправляється в HA, лише зберігається у флеш.
+  - platform: template
+    id: pw_new
+    name: "Новий пароль сторінки"
+    entity_category: config
+    mode: password
+    optimistic: false
+    min_length: 0
+    max_length: 32
+    set_action:
+      - lambda: |-
+          if (x.size() < 8 || x.size() > 32) { ESP_LOGW("auth", "Пароль має бути 8-32 символи"); return; }
+          for (char c : x) if (c < 33 || c > 126) { ESP_LOGW("auth", "Недопустимий символ у паролі"); return; }
+          auto &p = id(pw_custom);
+          p.fill(0);
+          memcpy(p.data(), x.data(), x.size());
+          web_server_base::global_web_server_base->set_auth_password(p.data());
+          ESP_LOGI("auth", "Пароль сторінки змінено");
+  # Встановити час вручну: "2026-12-20 14:05" (місцевий час)
+  - platform: template
+    id: man_set
+    name: "Встановити час"
+    entity_category: config
+    mode: text
+    optimistic: true
+    max_length: 20
+    on_value:
+      then:
+        - lambda: |-
+            int Y, M, D, h, m;
+            if (sscanf(x.c_str(), "%d-%d-%d %d:%d", &Y, &M, &D, &h, &m) != 5) return;
+            // дні від 1970-01-01 (алгоритм Howard Hinnant), далі місцевий -> UTC
+            int y = Y - (M <= 2);
+            int era = (y >= 0 ? y : y - 399) / 400;
+            int yoe = y - era * 400;
+            int doy = (153 * (M + (M > 2 ? -3 : 9)) + 2) / 5 + D - 1;
+            int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+            int64_t days = (int64_t) era * 146097 + doe - 719468;
+            int64_t loc = days * 86400 + h * 3600 + m * 60;
+            const auto &tz = esphome::time::get_global_tz();
+            time_t e = (time_t) (loc + tz.std_offset_seconds);
+            if (tz.has_dst() && esphome::time::is_in_dst(e + tz.dst_offset_seconds - tz.std_offset_seconds, tz))
+              e = (time_t) (loc + tz.dst_offset_seconds);
+            if (e < 1600000000) return;
+            id(man_epoch) = (uint32_t) e; id(man_ms) = millis();
+            id(man_saved) = (uint32_t) e; id(man_approx) = false;
+            id(ha_time).set_epoch_time((uint32_t) e);
+            id(clock_text).update();
+  - platform: template
+    id: name1
+    name: "Датчик 1: назва"
+    entity_category: config
+    mode: text
+    max_length: 32
+    optimistic: true
+    restore_value: true
+    initial_value: "Другий поверх"
+  - platform: template
+    id: name2
+    name: "Датчик 2: назва"
+    entity_category: config
+    mode: text
+    max_length: 32
+    optimistic: true
+    restore_value: true
+    initial_value: "Перший поверх"
+  - platform: template
+    id: mac1
+    name: "Датчик 1: MAC"
+    entity_category: config
+    mode: text
+    max_length: 17
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    # Змінили або відв'язали датчик: старі Bluetooth-дані цієї зони більше не дійсні
+    on_value:
+      then:
+        - lambda: |-
+            id(t1b) = NAN; id(s1b) = 0;
+  - platform: template
+    id: mac2
+    name: "Датчик 2: MAC"
+    entity_category: config
+    mode: text
+    max_length: 17
+    optimistic: true
+    restore_value: true
+    initial_value: ""
+    # Змінили або відв'язали датчик: старі Bluetooth-дані цієї зони більше не дійсні
+    on_value:
+      then:
+        - lambda: |-
+            id(t2b) = NAN; id(s2b) = 0;
+
+# ---------------------------------------------------------------
+# Реле котла
+# Шилд Wemos: сигнал D1 шилда -> GPIO4 на C3.
+# Контакти COM і NO йдуть на CN16 котла (сухий контакт).
+# ---------------------------------------------------------------
+switch:
+  # Провітрювання: різке падіння температури в зоні = відчинене вікно,
+  # зона на паузі (тримає лише мінімум «Від'їзд»)
+  - platform: template
+    id: vent_en
+    name: "Провітрювання: виявляти"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_off:
+      - lambda: 'id(vent_until1) = 0; id(vent_until2) = 0;'
+
+  - platform: gpio
+    id: relay_pin
+    pin: GPIO4
+    internal: true
+    restore_mode: ALWAYS_OFF
+
+  # Bluetooth-проксі для HA. Зміна застосовується перезапуском (HA
+  # підписується на проксі лише під час підключення).
+  - platform: template
+    id: bt_proxy_sw
+    name: "Bluetooth-проксі для HA"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - if:
+          condition:
+            lambda: 'return millis() > 30000;'
+          then:
+            - delay: 1s
+            - lambda: 'App.safe_reboot();'
+    on_turn_off:
+      - if:
+          condition:
+            lambda: 'return millis() > 30000;'
+          then:
+            - delay: 1s
+            - lambda: 'App.safe_reboot();'
+
+  # Загальний вимикач опалення
+  - platform: template
+    id: heating_enabled
+    name: "Опалення"
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+script:
+  # Реле замкнене, коли:
+  #   "Замкнуто = гріти" -> котел має гріти
+  #   "Замкнуто = стоп"  -> котел має стояти (так працює CN16 на Rinnai)
+  # Застосувати вибраний часовий пояс до обох годинників
+  - id: apply_tz
+    then:
+      - lambda: |-
+          // Часовий пояс задаємо готовою структурою (ESPHome 2026: без set_timezone).
+          // Зсуви в секундах, "плюс" = на захід від UTC, як у POSIX TZ.
+          auto rule = [](uint8_t mo, uint8_t wk, int32_t sec) {
+            esphome::time::DSTRule r{};
+            r.type = esphome::time::DSTRuleType::MONTH_WEEK_DAY;
+            r.month = mo; r.week = wk; r.day_of_week = 0; r.time_seconds = sec;
+            return r;
+          };
+          esphome::time::ParsedTimezone tz{};
+          auto fixed = [&](int32_t off) { tz.std_offset_seconds = off; tz.dst_offset_seconds = off; };
+          size_t ix = id(tz_sel).active_index().value_or(0);
+          switch (ix) {
+            default:
+            case 0: case 2:   // Україна, Румунія: EET-2EEST,M3.5.0/3,M10.5.0/4
+              tz.std_offset_seconds = -7200; tz.dst_offset_seconds = -10800;
+              tz.dst_start = rule(3, 5, 3 * 3600); tz.dst_end = rule(10, 5, 4 * 3600); break;
+            case 1:           // Молдова: EET-2EEST,M3.5.0,M10.5.0/3
+              tz.std_offset_seconds = -7200; tz.dst_offset_seconds = -10800;
+              tz.dst_start = rule(3, 5, 2 * 3600); tz.dst_end = rule(10, 5, 3 * 3600); break;
+            case 3: case 4: case 5:   // CET-1CEST,M3.5.0,M10.5.0/3
+              tz.std_offset_seconds = -3600; tz.dst_offset_seconds = -7200;
+              tz.dst_start = rule(3, 5, 2 * 3600); tz.dst_end = rule(10, 5, 3 * 3600); break;
+            case 6: case 7:   // Лондон, Лісабон: GMT0BST,M3.5.0/1,M10.5.0
+              tz.std_offset_seconds = 0; tz.dst_offset_seconds = -3600;
+              tz.dst_start = rule(3, 5, 1 * 3600); tz.dst_end = rule(10, 5, 2 * 3600); break;
+            case 8: fixed(-3 * 3600); break;            // Туреччина
+            case 9: case 10: fixed(-4 * 3600); break;   // Грузія, ОАЕ
+            case 11: case 12:  // EST5EDT,M3.2.0,M11.1.0
+              tz.std_offset_seconds = 5 * 3600; tz.dst_offset_seconds = 4 * 3600;
+              tz.dst_start = rule(3, 2, 2 * 3600); tz.dst_end = rule(11, 1, 2 * 3600); break;
+          }
+          esphome::time::set_global_tz(tz);
+          id(clock_text).update();
+
+  - id: apply_relay
+    mode: restart
+    then:
+      - lambda: |-
+          auto idx = id(relay_logic).active_index();
+          bool inverted = idx.has_value() && *idx == 1;
+          bool energize = id(heat_on) != inverted;
+          if (energize) id(relay_pin).turn_on();
+          else id(relay_pin).turn_off();
+          id(heating_bs).publish_state(id(heat_on));
+
+button:
+  - platform: template
+    name: "Датчик 1: скасувати провітрювання"
+    on_press:
+      - lambda: 'id(vent_until1) = 0; id(vent1_min).publish_state(0);'
+  - platform: template
+    name: "Датчик 2: скасувати провітрювання"
+    on_press:
+      - lambda: 'id(vent_until2) = 0; id(vent2_min).publish_state(0);'
+  # Разовий пошук провідного датчика на всіх безпечних пінах
+  - platform: template
+    id: ds_search_btn
+    name: "Провідний датчик: знайти"
+    entity_category: config
+    on_press:
+      - lambda: |-
+          id(ds_search) = true;
+          id(ds_search_until) = millis() + 5000;
+          id(wired_found).publish_state("Шукаю…");
+          id(ds_3).update();
+          id(ds_5).update();
+          id(ds_6).update();
+          id(ds_7).update();
+          id(ds_10).update();
+  - platform: restart
+    name: "Перезапуск"
+    entity_category: config
+
+select:
+  # Часовий пояс (для розкладу день/ніч, статистики й графіка)
+  - platform: template
+    id: tz_sel
+    name: "Часовий пояс"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Україна (Київ)"
+      - "Молдова (Кишинів)"
+      - "Румунія (Бухарест)"
+      - "Польща (Варшава)"
+      - "Німеччина (Берлін)"
+      - "Чехія (Прага)"
+      - "Велика Британія (Лондон)"
+      - "Португалія (Лісабон)"
+      - "Туреччина (Стамбул)"
+      - "Грузія (Тбілісі)"
+      - "ОАЕ (Дубай)"
+      - "США (Нью-Йорк)"
+      - "Канада (Торонто)"
+    initial_option: "Україна (Київ)"
+    on_value:
+      then:
+        - script.execute: apply_tz
+
+  # Звідки брати час: з інтернету (NTP / Home Assistant) або вручну
+  - platform: template
+    id: time_src
+    name: "Джерело часу"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Інтернет"
+      - "Вручну"
+    initial_option: "Інтернет"
+    on_value:
+      then:
+        - lambda: |-
+            if (i == 1) {
+              // почати ручний годинник з поточного часу (якщо він є)
+              time_t t = ::time(nullptr);
+              if (t > 1600000000) { id(man_epoch) = (uint32_t) t; id(man_ms) = millis(); id(man_saved) = (uint32_t) t; }
+            }
+            id(clock_text).update();
+
+  - platform: template
+    id: relay_logic
+    name: "Логіка реле"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Замкнуто = гріти"
+      - "Замкнуто = стоп"
+    initial_option: "Замкнуто = стоп"
+    on_value:
+      then:
+        - script.execute: apply_relay
+
+  # По якому датчику керувати. В режимах "за датчиком" другий
+  # підхоплює, якщо перший зник. "Дві зони" - гріє, поки хоч одній
+  # зоні холодно.
+  - platform: template
+    id: control_mode
+    name: "Режим керування"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "За датчиком 1"
+      - "За датчиком 2"
+      - "Дві зони"
+    initial_option: "За датчиком 1"
+
+  # Режим роботи. "Авто" = День і Ніч за розкладом, у кожної зони
+  # своя денна ("ціль") і нічна ("ціль вночі") температура.
+  - platform: template
+    id: run_mode
+    name: "Режим"
+    optimistic: true
+    restore_value: true
+    options:
+      - "Авто (розклад)"
+      - "Вдома"
+      - "Еко"
+      - "Від'їзд"
+    initial_option: "Вдома"
+
+  # Пін провідного датчика. "Вимкнено" - не опитувати взагалі.
+  - platform: template
+    id: wired_pin
+    name: "Провідний датчик: GPIO"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Вимкнено"
+      - "GPIO3"
+      - "GPIO5"
+      - "GPIO6"
+      - "GPIO7"
+      - "GPIO10"
+    initial_option: "Вимкнено"
+    on_value:
+      then:
+        - lambda: |-
+            id(s3) = 0;
+            id(wired_temp).publish_state(NAN);
+            if (!id(ds_search)) id(wired_found).publish_state("");
+
+  # Звідки брати температуру датчиків
+  - platform: template
+    id: source_mode
+    name: "Джерело даних"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Тільки Home Assistant"
+      - "Home Assistant + Bluetooth"
+      - "Тільки Bluetooth"
+    initial_option: "Home Assistant + Bluetooth"
+
+  # У гібридному режимі: яке джерело брати першим, друге - запасне
+  - platform: template
+    id: source_priority
+    name: "Пріоритет джерела"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Спершу Home Assistant"
+      - "Спершу Bluetooth"
+    initial_option: "Спершу Bluetooth"
+
+  - platform: template
+    id: failsafe_mode
+    name: "Аварійний режим"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options:
+      - "Вимикати котел"
+      - "Гріти за таймером"
+    initial_option: "Гріти за таймером"
+
+number:
+  - platform: template
+    id: vent_drop
+    name: "Провітрювання: падіння, °C"
+    entity_category: config
+    unit_of_measurement: "°C"
+    optimistic: true
+    restore_value: true
+    min_value: 0.5
+    max_value: 3
+    step: 0.1
+    initial_value: 1.0
+    mode: box
+  - platform: template
+    id: vent_win
+    name: "Провітрювання: за, хв"
+    entity_category: config
+    unit_of_measurement: "min"
+    optimistic: true
+    restore_value: true
+    min_value: 2
+    max_value: 14
+    step: 1
+    initial_value: 5
+    mode: box
+  - platform: template
+    id: vent_pause
+    name: "Провітрювання: пауза, хв"
+    entity_category: config
+    unit_of_measurement: "min"
+    optimistic: true
+    restore_value: true
+    min_value: 5
+    max_value: 60
+    step: 5
+    initial_value: 20
+    mode: box
+  - platform: template
+    id: target1
+    name: "Датчик 1: ціль"
+    unit_of_measurement: "°C"
+    optimistic: true
+    restore_value: true
+    min_value: 10
+    max_value: 30
+    step: 0.5
+    initial_value: 21
+    mode: box
+  - platform: template
+    id: target2
+    name: "Датчик 2: ціль"
+    unit_of_measurement: "°C"
+    optimistic: true
+    restore_value: true
+    min_value: 10
+    max_value: 30
+    step: 0.5
+    initial_value: 21
+    mode: box
+  # Межа перегріву: якщо датчик гарячіший, котел зупиняється
+  # незалежно від режиму. Працює для обох датчиків, коли вони на зв'язку.
+  - platform: template
+    id: max1
+    name: "Датчик 1: максимум"
+    unit_of_measurement: "°C"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 18
+    max_value: 40
+    step: 0.5
+    initial_value: 26
+    mode: box
+  - platform: template
+    id: max2
+    name: "Датчик 2: максимум"
+    unit_of_measurement: "°C"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 18
+    max_value: 40
+    step: 0.5
+    initial_value: 26
+    mode: box
+
+  # Провідний датчик: працює, тільки коли замовкли обидва датчики 1 і 2
+  - platform: template
+    id: target3
+    name: "Провідний датчик: ціль"
+    unit_of_measurement: "°C"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 10
+    max_value: 30
+    step: 0.5
+    initial_value: 21
+    mode: box
+  - platform: template
+    id: max3
+    name: "Провідний датчик: максимум"
+    unit_of_measurement: "°C"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 18
+    max_value: 45
+    step: 0.5
+    initial_value: 30
+    mode: box
+
+  # Еко: цілі всіх зон нижчі на стільки градусів (режим "Еко")
+  - platform: template
+    id: eco_delta
+    name: "Еко: знизити на, °C"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 0.5
+    max_value: 10
+    step: 0.5
+    initial_value: 2
+    mode: box
+  # Від'їзд: одна температура для всіх зон (мінімум 5 °C - від замерзання)
+  - platform: template
+    id: away_temp
+    name: "Від'їзд: тримати, °C"
+    unit_of_measurement: "°C"
+    optimistic: true
+    restore_value: true
+    min_value: 5
+    max_value: 20
+    step: 0.5
+    initial_value: 15
+    mode: box
+  # Розклад для режиму "Авто", години (0.5 = пів години)
+  - platform: template
+    id: day_from
+    name: "День з, год"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 23.5
+    step: 0.5
+    initial_value: 6.5
+    mode: box
+  - platform: template
+    id: night_from
+    name: "Ніч з, год"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 0
+    max_value: 23.5
+    step: 0.5
+    initial_value: 23
+    mode: box
+  # Нічні цілі зон (діють у режимі "Авто" вночі)
+  - platform: template
+    id: night1
+    name: "Датчик 1: ціль вночі"
+    unit_of_measurement: "°C"
+    optimistic: true
+    restore_value: true
+    min_value: 10
+    max_value: 30
+    step: 0.5
+    initial_value: 19
+    mode: box
+  - platform: template
+    id: night2
+    name: "Датчик 2: ціль вночі"
+    unit_of_measurement: "°C"
+    optimistic: true
+    restore_value: true
+    min_value: 10
+    max_value: 30
+    step: 0.5
+    initial_value: 19
+    mode: box
+
+  # Діапазон навколо цілі: при цілі 20 і діапазоні 1 котел вмикається
+  # на 19 і вимикається на 21.
+  - platform: template
+    id: temp_range
+    name: "Діапазон, °C"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 0.2
+    max_value: 2.0
+    step: 0.1
+    initial_value: 1.0
+    mode: box
+
+  - platform: template
+    id: failsafe_heat_min
+    name: "Аварійно гріти, хв"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 5
+    max_value: 60
+    step: 5
+    initial_value: 15
+    mode: box
+  - platform: template
+    id: failsafe_cycle_min
+    name: "Аварійно цикл, хв"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 30
+    max_value: 180
+    step: 15
+    initial_value: 60
+    mode: box
+  - platform: template
+    id: data_timeout_min
+    name: "Тайм-аут даних, хв"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    min_value: 5
+    max_value: 30
+    step: 1
+    initial_value: 10
+    mode: box
+
+# ---------------------------------------------------------------
+# Керування котлом (кожні 5 с)
+#  1. Температура кожного датчика: з HA чи з Bluetooth, за "Джерелом
+#     даних" і "Пріоритетом джерела" (друге джерело - запасне).
+#     Датчик на зв'язку, якщо дані не старші за "Тайм-аут даних".
+#  2. Зони для керування - за "Режимом керування" (з підхопленням).
+#  3. Вмикає, коли хоч одна зона нижча за ціль - діапазон;
+#     вимикає, коли всі зони вищі за ціль + діапазон.
+#     Не частіше ніж раз на 5 хв, щоб котел не смикався.
+#  4. Межа перегріву і вимкнене опалення зупиняють котел одразу.
+#  5. Обидва замовкли -> керує провідний датчик (якщо підключений).
+#  6. Жоден датчик не на зв'язку -> аварійний режим.
+# ---------------------------------------------------------------
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          const uint32_t timeout_ms = (uint32_t) id(data_timeout_min).state * 60000UL;
+          const uint32_t MIN_MS = 5UL * 60000UL;
+          const float range = std::isnan(id(temp_range).state) ? 1.0f : id(temp_range).state;
+
+          // джерело даних і пріоритет
+          auto smi = id(source_mode).active_index();
+          int smode = smi.has_value() ? (int) *smi : 1;       // 0 HA, 1 гібрид, 2 BT
+          auto spi = id(source_priority).active_index();
+          bool prefer_ha = spi.has_value() && *spi == 0;
+          auto fresh = [&](float t, uint32_t s) {
+            return s != 0 && (now - s) <= timeout_ms && !std::isnan(t);
+          };
+          auto pick = [&](float th, uint32_t sh, float tb, uint32_t sb, float &out) -> std::string {
+            bool fh = smode != 2 && fresh(th, sh);
+            bool fb = smode != 0 && fresh(tb, sb);
+            if (fh && (prefer_ha || !fb)) { out = th; return "HA"; }
+            if (fb) { out = tb; return "BT"; }
+            out = NAN; return "";
+          };
+          float a1, a2;
+          std::string sr1 = pick(id(t1h), id(s1h), id(t1b), id(s1b), a1);
+          std::string sr2 = pick(id(t2h), id(s2h), id(t2b), id(s2b), a2);
+          bool f1 = !sr1.empty(), f2 = !sr2.empty();
+          float a3 = id(wired_temp).state;
+          bool f3 = id(s3) != 0 && (now - id(s3)) <= timeout_ms && !std::isnan(a3);
+          if (!f3) a3 = NAN;
+          if (id(src1).state != sr1) id(src1).publish_state(sr1);
+          if (id(src2).state != sr2) id(src2).publish_state(sr2);
+
+          auto pub = [](template_::TemplateSensor *s, float v) {
+            float o = s->state;
+            if (std::isnan(v) != std::isnan(o) || (!std::isnan(v) && fabsf(v - o) >= 0.05f))
+              s->publish_state(v);
+          };
+          pub(id(z1_temp), a1);
+          pub(id(z2_temp), a2);
+
+          // межа перегріву (з гістерезисом 0.5)
+          bool over = (f1 && a1 >= id(max1).state) || (f2 && a2 >= id(max2).state) ||
+                      (f3 && a3 >= id(max3).state);
+          bool cool = (!f1 || a1 < id(max1).state - 0.5f) && (!f2 || a2 < id(max2).state - 0.5f) &&
+                      (!f3 || a3 < id(max3).state - 0.5f);
+          if (over) id(limit_active) = true;
+          else if (cool) id(limit_active) = false;
+
+          // зони для керування
+          auto midx = id(control_mode).active_index();
+          int mode = midx.has_value() ? (int) *midx : 0;
+          bool use1 = false, use2 = false;
+          if (mode == 0) { if (f1) use1 = true; else if (f2) use2 = true; }
+          else if (mode == 1) { if (f2) use2 = true; else if (f1) use1 = true; }
+          else { use1 = f1; use2 = f2; }
+          // останній рубіж: провідний датчик, якщо обидва бездротові замовкли
+          bool use3 = !use1 && !use2 && f3;
+
+          bool enabled = id(heating_enabled).state;
+          bool want = id(heat_on);
+          std::string st;
+          const std::string n1 = id(name1).state, n2 = id(name2).state;
+          char buf[96];
+
+          // активний режим: 0 Вдома, 1 Еко, 2 Від'їзд, 3 Ніч (Авто), 4 День (Авто)
+          auto rmi = id(run_mode).active_index();
+          int rm = rmi.has_value() ? (int) *rmi : 1;
+          int act = 0;
+          if (rm == 2) act = 1;
+          else if (rm == 3) act = 2;
+          else if (rm == 0) {
+            act = 4;
+            auto tm = id(sntp_time).now();
+            if (!tm.is_valid()) tm = id(ha_time).now();
+            if (tm.is_valid()) {
+              float h = tm.hour + tm.minute / 60.0f;
+              float d = id(day_from).state, n = id(night_from).state;
+              // ніч: від "Ніч з" до "День з" (може переходити через північ)
+              bool night = (n > d) ? (h >= n || h < d) : (h >= n && h < d);
+              if (night) act = 3;
+            }
+          }
+          static const char *ACT[] = {"Вдома", "Еко", "Від'їзд", "Ніч", "День"};
+          if (id(active_mode).state != ACT[act]) id(active_mode).publish_state(ACT[act]);
+          auto eff = [&](float tg, float ng) {
+            if (act == 2) return id(away_temp).state;
+            if (act == 1) return tg - id(eco_delta).state;
+            if (act == 3 && !std::isnan(ng)) return ng;
+            return tg;
+          };
+
+          if (use1 || use2 || use3) {
+            if (id(failsafe_active)) {
+              id(failsafe_active) = false;
+              ESP_LOGI("ctrl", "Дані є, керує термостат");
+            }
+            float tg1 = eff(id(target1).state, id(night1).state);
+            float tg2 = eff(id(target2).state, id(night2).state);
+            float tg3 = eff(id(target3).state, NAN);
+            // провітрювання: зона тримає лише мінімум «Від'їзд»
+            if (id(vent_until1)) tg1 = std::min(tg1, id(away_temp).state);
+            if (id(vent_until2)) tg2 = std::min(tg2, id(away_temp).state);
+            bool cold = (use1 && a1 < tg1 - range) || (use2 && a2 < tg2 - range) ||
+                        (use3 && a3 < tg3 - range);
+            bool warm = (!use1 || a1 >= tg1 + range) && (!use2 || a2 >= tg2 + range) &&
+                        (!use3 || a3 >= tg3 + range);
+            if (!id(heat_on) && cold) want = true;
+            if (id(heat_on) && warm) want = false;
+            // мінімальний час роботи / паузи
+            uint32_t since = now - id(last_switch);
+            if (id(last_switch) != 0 && since < MIN_MS) want = id(heat_on);
+
+            // датчик, що зараз керує: у двох зонах - той, якому найхолодніше відносно цілі
+            float ct, cg; std::string cn;
+            if (use3) { ct = a3; cg = tg3; cn = "Провідний датчик"; }
+            else if (use1 && use2) {
+              bool pick1 = (tg1 - a1) >= (tg2 - a2);
+              ct = pick1 ? a1 : a2; cg = pick1 ? tg1 : tg2;
+              cn = (pick1 ? n1 : n2) + " (" + (pick1 ? sr1 : sr2) + ")";
+            } else {
+              ct = use1 ? a1 : a2; cg = use1 ? tg1 : tg2;
+              cn = (use1 ? n1 : n2) + " (" + (use1 ? sr1 : sr2) + ")";
+            }
+            pub(id(ctrl_temp), ct);
+            pub(id(ctrl_target), cg);
+            if (id(ctrl_name).state != cn) id(ctrl_name).publish_state(cn);
+
+            const std::string &zn = use1 ? n1 : n2;
+            float za = use1 ? a1 : a2, zt = use1 ? tg1 : tg2;
+            if (use3) snprintf(buf, sizeof(buf), "Резерв: провідний датчик %.1f° (ціль %.1f°)", a3, tg3);
+            else if (use1 && use2) snprintf(buf, sizeof(buf), "Дві зони");
+            else snprintf(buf, sizeof(buf), "За: %s %.1f° (ціль %.1f°, %s)", zn.c_str(), za, zt,
+                          (use1 ? sr1 : sr2).c_str());
+            st = buf;
+            if (act != 0) st = std::string(ACT[act]) + " · " + st;
+          } else {
+            // жоден датчик не на зв'язку
+            pub(id(ctrl_temp), NAN);
+            pub(id(ctrl_target), NAN);
+            if (id(ctrl_name).state != "") id(ctrl_name).publish_state("");
+            bool any_seen = id(s1h) || id(s1b) || id(s2h) || id(s2b) || id(s3);
+            bool boot_grace = (!any_seen && now < timeout_ms);
+            if (boot_grace) {
+              want = false;
+              st = "Чекаю дані датчиків";
+            } else {
+              if (!id(failsafe_active)) {
+                id(failsafe_active) = true;
+                id(failsafe_start) = now;
+                ESP_LOGW("ctrl", "Немає жодного датчика, аварійний режим");
+              }
+              auto fidx = id(failsafe_mode).active_index();
+              bool timer_mode = fidx.has_value() && *fidx == 1;
+              want = false;
+              if (timer_mode) {
+                uint32_t cycle = (uint32_t) id(failsafe_cycle_min).state * 60000UL;
+                uint32_t heat = (uint32_t) id(failsafe_heat_min).state * 60000UL;
+                if (cycle == 0) cycle = 3600000UL;
+                if (heat > cycle) heat = cycle;
+                want = ((now - id(failsafe_start)) % cycle) < heat;
+              }
+              st = timer_mode ? "Аварійно: гріє за таймером" : "Аварійно: котел вимкнено";
+            }
+          }
+
+          if (!enabled) { want = false; st = "Опалення вимкнене"; }
+          if (id(limit_active)) { want = false; st = "Межа перегріву"; }
+
+          if (want && !id(heat_on)) id(cycles_today) += 1;
+          if (id(heat_on)) { id(heat_today) += 5; id(h_heat) += 5; }
+          if (want != id(heat_on)) {
+            id(heat_on) = want;
+            id(last_switch) = now;
+            id(apply_relay).execute();
+          }
+
+          id(failsafe_sensor).publish_state(id(failsafe_active));
+          id(limit_bs).publish_state(id(limit_active));
+          if (id(status_text).state != st) id(status_text).publish_state(st);
+
+  # Облік роботи: публікація, зміна доби, збереження у флеш раз на 10 хв
+  - interval: 60s
+    then:
+      - lambda: |-
+          auto tm = id(sntp_time).now();
+          if (!tm.is_valid()) tm = id(ha_time).now();
+          bool save = false;
+          if (tm.is_valid()) {
+            int day = tm.day_of_year;
+            if (id(stat_day) == -1) { id(stat_day) = day; save = true; }
+            else if (day != id(stat_day)) {
+              id(heat_yday) = id(heat_today);
+              id(cycles_yday) = id(cycles_today);
+              id(heat_today) = 0;
+              id(cycles_today) = 0;
+              id(stat_day) = day;
+              save = true;
+            }
+          }
+          if (++id(save_tick) >= 10) { id(save_tick) = 0; save = true; }
+          if (save) {
+            id(heat_today_saved) = id(heat_today);
+            id(cycles_saved) = id(cycles_today);
+          }
+          id(heat_today_h).publish_state(id(heat_today) / 3600.0f);
+          id(heat_yday_h).publish_state(id(heat_yday) / 3600.0f);
+          id(cycles_today_s).publish_state(id(cycles_today));
+          id(cycles_yday_s).publish_state(id(cycles_yday));
+
+  # Ручний час: тримати системний годинник за нашим (NTP і HA не перебивають),
+  # раз на 10 хв зберігати у флеш
+  - interval: 10s
+    then:
+      - lambda: |-
+          static int n = 0;
+          if (id(time_src).active_index().value_or(0) != 1 || id(man_epoch) == 0) return;
+          time_t want = (time_t) (id(man_epoch) + (millis() - id(man_ms)) / 1000);
+          time_t cur = ::time(nullptr);
+          if (cur > want + 5 || cur + 5 < want) {
+            id(ha_time).set_epoch_time((uint32_t) want);
+          }
+          if (++n >= 60) {
+            n = 0;
+            uint32_t el = (millis() - id(man_ms)) / 1000;   // перенести відлік (millis переповнюється за 49 діб)
+            id(man_epoch) += el; id(man_ms) += el * 1000;
+            id(man_saved) = id(man_epoch);
+          }
+
+  # Провітрювання: раз на 30 с запам'ятовуємо температуру зон (до 15 хв назад)
+  # і шукаємо різке падіння
+  - interval: 30s
+    then:
+      - lambda: |-
+          static float ring[2][30];
+          static int pos = 0, cnt = 0;
+          float t[2] = {id(z1_temp).state, id(z2_temp).state};
+          for (int z = 0; z < 2; z++) ring[z][pos] = t[z];
+          int cur_pos = pos;
+          pos = (pos + 1) % 30;
+          if (cnt < 30) cnt++;
+          uint32_t now = millis();
+          uint32_t *until[2] = {&id(vent_until1), &id(vent_until2)};
+          uint32_t *start[2] = {&id(vent_start1), &id(vent_start2)};
+          float *mn[2] = {&id(vent_min1), &id(vent_min2)};
+          template_::TemplateSensor *out[2] = {id(vent1_min), id(vent2_min)};
+          bool en = id(vent_en).state;
+          int win = (int) id(vent_win).state * 2;
+          if (win < 2) win = 2;
+          if (win > 29) win = 29;
+          for (int z = 0; z < 2; z++) {
+            float cur = t[z];
+            if (*until[z]) {
+              if (!en || (int32_t) (now - *until[z]) >= 0) {
+                *until[z] = 0;
+                ESP_LOGI("vent", "Зона %d: провітрювання скінчилося", z + 1);
+              } else if (!std::isnan(cur)) {
+                if (cur < *mn[z]) *mn[z] = cur;
+                else if (cur >= *mn[z] + 0.3f && now - *start[z] >= 180000) {
+                  *until[z] = 0;   // температура росте — вікно зачинили
+                  ESP_LOGI("vent", "Зона %d: температура росте, провітрювання скінчилося", z + 1);
+                }
+              }
+            } else if (en && !std::isnan(cur)) {
+              float mx = NAN;
+              for (int k = 1; k <= win && k < cnt; k++) {
+                float v = ring[z][(cur_pos - k + 60) % 30];
+                if (!std::isnan(v) && (std::isnan(mx) || v > mx)) mx = v;
+              }
+              if (!std::isnan(mx) && mx - cur >= id(vent_drop).state) {
+                *until[z] = now + (uint32_t) (id(vent_pause).state * 60000);
+                if (*until[z] == 0) *until[z] = 1;
+                *start[z] = now; *mn[z] = cur;
+                ESP_LOGW("vent", "Зона %d: впало з %.1f до %.1f — провітрювання", z + 1, mx, cur);
+              }
+            }
+            float rem = *until[z] ? ceilf((float) (int32_t) (*until[z] - now) / 60000.0f) : 0;
+            if (rem < 0) rem = 0;
+            if (out[z]->state != rem) out[z]->publish_state(rem);
+          }
+
+  # Історія для графіка: щохвилини беремо температури зон, раз на годину
+  # закриваємо годину у флеш, раз на 10 хв оновлюємо сторінку.
+  - interval: 60s
+    then:
+      - lambda: |-
+          auto tm = id(sntp_time).now();
+          if (!tm.is_valid()) tm = id(ha_time).now();
+          if (!tm.is_valid()) return;
+          int32_t loc = tm.hour * 3600 + tm.minute * 60 + tm.second;
+          int32_t utc = (int32_t) (tm.timestamp % 86400);
+          int32_t off = loc - utc;
+          if (off > 50400) off -= 86400;
+          if (off < -50400) off += 86400;
+          int32_t lh = (int32_t) ((tm.timestamp + off) / 3600);
+          auto &H = id(hist);
+          auto code = [](float sum, int n) -> uint8_t {
+            if (n <= 0) return 0;
+            int v = (int) lroundf((sum / n + 10.0f) * 4.0f) + 1;
+            return v < 1 ? 1 : (v > 255 ? 255 : v);
+          };
+          // записати годину h у кільце (крок часу назад ігноруємо)
+          auto commit = [&](int32_t h, uint32_t heat, float s1, int n1, float s2, int n2) {
+            if (h < 0 || lh <= h || lh - h >= 720) return;
+            int i = (h % 720) * 5;
+            uint16_t tag = (uint16_t) (h % 65535) + 1;
+            uint32_t m = (heat + 30) / 60;
+            H[i] = tag & 0xFF; H[i + 1] = tag >> 8;
+            H[i + 2] = m > 60 ? 60 : m;
+            H[i + 3] = code(s1, n1);
+            H[i + 4] = code(s2, n2);
+          };
+          bool pub = false;
+          if (id(h_lh) < 0) {
+            // після старту: продовжити незакриту годину з флешу або закрити її
+            if (id(hs_lh) == lh) {
+              id(h_heat) += id(hs_heat);
+              id(h_s1) += id(hs_s1); id(h_n1) += id(hs_n1);
+              id(h_s2) += id(hs_s2); id(h_n2) += id(hs_n2);
+            } else {
+              commit(id(hs_lh), id(hs_heat), id(hs_s1), id(hs_n1), id(hs_s2), id(hs_n2));
+            }
+            id(h_lh) = lh; pub = true;
+          } else if (lh != id(h_lh)) {
+            commit(id(h_lh), id(h_heat), id(h_s1), id(h_n1), id(h_s2), id(h_n2));
+            id(h_lh) = lh; id(h_heat) = 0;
+            id(h_s1) = 0; id(h_n1) = 0; id(h_s2) = 0; id(h_n2) = 0;
+            pub = true;
+          }
+          float a = id(z1_temp).state, b = id(z2_temp).state;
+          if (!std::isnan(a)) { id(h_s1) += a; id(h_n1) += 1; }
+          if (!std::isnan(b)) { id(h_s2) += b; id(h_n2) += 1; }
+          // копія незакритої години у флеш — раз на 10 хв і при зміні години;
+          // сторінку оновлюємо щохвилини, щоб графік збігався з «Сьогодні гріє»
+          if (++id(h_pub) >= 10) pub = true;
+          if (pub) {
+            id(h_pub) = 0;
+            id(hs_lh) = id(h_lh); id(hs_heat) = id(h_heat);
+            id(hs_s1) = id(h_s1); id(hs_n1) = id(h_n1);
+            id(hs_s2) = id(h_s2); id(hs_n2) = id(h_n2);
+          }
+
+          // прочитати годину: true, якщо є дані
+          auto slot = [&](int32_t h, int &m, int &c1, int &c2) -> bool {
+            if (h == lh) {
+              m = (int) ((id(h_heat) + 30) / 60);
+              c1 = code(id(h_s1), id(h_n1)); c2 = code(id(h_s2), id(h_n2));
+              return true;
+            }
+            if (h < 0 || h > lh || lh - h >= 720) return false;
+            int i = (h % 720) * 5;
+            uint16_t tag = (uint16_t) (h % 65535) + 1;
+            if ((H[i] | (H[i + 1] << 8)) != tag) return false;
+            m = H[i + 2]; c1 = H[i + 3]; c2 = H[i + 4];
+            return true;
+          };
+          auto t10 = [](int c) -> std::string {   // код -> температура*10
+            if (c == 0) return "";
+            return to_string((int) lroundf(((c - 1) / 4.0f - 10.0f) * 10.0f));
+          };
+          std::string out = to_string(lh) + "|";
+          for (int32_t h = lh - 23; h <= lh; h++) {
+            int m, c1, c2;
+            if (h != lh - 23) out += ";";
+            if (slot(h, m, c1, c2)) out += to_string(m) + "," + t10(c1) + "," + t10(c2);
+            else out += "-";
+          }
+          out += "|";
+          int32_t D = lh / 24;
+          for (int32_t d = D - 29; d <= D; d++) {
+            int mm = 0, n = 0, k1 = 0, k2 = 0;
+            float s1 = 0, s2 = 0;
+            for (int32_t h = d * 24; h < d * 24 + 24 && h <= lh; h++) {
+              int m, c1, c2;
+              if (!slot(h, m, c1, c2)) continue;
+              n++; mm += m;
+              if (c1) { s1 += (c1 - 1) / 4.0f - 10.0f; k1++; }
+              if (c2) { s2 += (c2 - 1) / 4.0f - 10.0f; k2++; }
+            }
+            if (d != D - 29) out += ";";
+            if (n == 0) { out += "-"; continue; }
+            out += to_string(mm) + ",";
+            if (k1) out += to_string((int) lroundf(s1 / k1 * 10.0f));
+            out += ",";
+            if (k2) out += to_string((int) lroundf(s2 / k2 * 10.0f));
+          }
+          id(hist_text).publish_state(out);
+
+  # Провідний датчик: опитувати тільки вибраний пін, раз на 30 с
+  - interval: 30s
+    then:
+      - lambda: |-
+          const std::string o = id(wired_pin).current_option();
+          if (o == "GPIO3") id(ds_3).update();
+          if (o == "GPIO5") id(ds_5).update();
+          if (o == "GPIO6") id(ds_6).update();
+          if (o == "GPIO7") id(ds_7).update();
+          if (o == "GPIO10") id(ds_10).update();
+
+  # Завершення пошуку, якщо ніхто не відповів
+  - interval: 1s
+    then:
+      - lambda: |-
+          // проксі вимкнено: відписати HA від пересилання оголошень
+          if (!id(bt_proxy_sw).state) {
+            auto *bp = bluetooth_proxy::global_bluetooth_proxy;
+            if (bp != nullptr && bp->get_api_connection() != nullptr)
+              bp->unsubscribe_api_connection(bp->get_api_connection());
+          }
+          if (id(ds_search) && (int32_t)(millis() - id(ds_search_until)) > 0) {
+            id(ds_search) = false;
+            id(wired_found).publish_state("Не знайдено");
+          }
+
+  # список знайдених датчиків для сторінки (кожні 15 с)
+  - interval: 15s
+    then:
+      - lambda: |-
+          uint32_t now = millis();
+          std::vector<std::pair<int, uint64_t>> v;
+          for (auto &kv : id(found_seen)) {
+            if (now - kv.second < 5UL * 60000UL) v.push_back({id(found_rssi)[kv.first], kv.first});
+          }
+          std::sort(v.begin(), v.end(), [](auto &a, auto &b) { return a.first > b.first; });
+          std::string out;
+          char e[40];
+          for (size_t k = 0; k < v.size() && k < 6; k++) {
+            uint64_t a = v[k].second;
+            snprintf(e, sizeof(e), "%02X:%02X:%02X:%02X:%02X:%02X,%.1f,%d;",
+                     (unsigned)((a >> 40) & 0xFF), (unsigned)((a >> 32) & 0xFF),
+                     (unsigned)((a >> 24) & 0xFF), (unsigned)((a >> 16) & 0xFF),
+                     (unsigned)((a >> 8) & 0xFF), (unsigned)(a & 0xFF),
+                     id(found_temp)[a], v[k].first);
+            out += e;
+          }
+          if (id(found_list).state != out) id(found_list).publish_state(out);

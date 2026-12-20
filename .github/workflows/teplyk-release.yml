@@ -1,0 +1,41 @@
+# Teplyk: build and publish a release. Runs only when started by hand
+# (Actions → "Teplyk release" → Run workflow), never on push.
+name: Teplyk release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "Release notes, one per line (empty = take from CHANGELOG.md)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency: teplyk-release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ESPHome (same version as the dashboard build)
+        run: pip install "esphome==2026.12.1"
+      - name: Build
+        working-directory: firmware-src/teplyk
+        run: esphome compile teplyk.yaml
+      - name: Publish to the hub
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: python firmware-src/teplyk/publish.py --notes "$NOTES"
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware/teplyk data.json
+          git commit -m "firmware: Teplyk v$(grep -oP 'fw_version:\s*"\K[^"]+' firmware-src/teplyk/teplyk.yaml)"
+          git push
