@@ -1,9 +1,9 @@
-# teplyk.yaml — версія 0.19.1
+# teplyk.yaml — версія 0.20.0
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.19.1"
+  fw_version: "0.20.0"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
@@ -17,6 +17,9 @@ substitutions:
   mdns_name: "teplyk"
   # назва точки доступу Teplyk-XXXX з кінцем MAC ("false" — як у wifi: ap: ssid)
   ap_auto: "true"
+  # логін і пароль сторінки пристрою
+  web_user: "admin"
+  web_password: "teplyk-setup"
 
 esphome:
   name: ${name}
@@ -147,6 +150,11 @@ web_server:
   version: 3
   js_url: ""
   js_include: "boiler-ui.js"
+  # Вхід на сторінку (як у Star Keeper). Свій пароль — у файлі пристрою
+  # (substitutions: web_password). Змінити зі сторінки поки не можна.
+  auth:
+    username: ${web_user}
+    password: ${web_password}
 
 # ---------------------------------------------------------------
 # Bluetooth: ESP сама слухає датчики Xiaomi з прошивкою pvvx (BTHome v2),

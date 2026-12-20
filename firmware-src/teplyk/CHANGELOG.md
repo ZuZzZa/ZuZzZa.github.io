@@ -10,6 +10,11 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.20.0 — 2026-12-20
+- The device page now asks for a login, as in Star Keeper: user `admin`, password `teplyk-setup`
+  by default. A device file can set its own (`web_user`, `web_password` in substitutions).
+  The password cannot be changed from the page yet.
+
 ### 0.19.1 — 2026-12-20
 - Setup access point password is now `teplyk-setup` (same on every device, printed on the label).
 - Wi-Fi timings as in Star Keeper: the access point comes up after 5 minutes without the network

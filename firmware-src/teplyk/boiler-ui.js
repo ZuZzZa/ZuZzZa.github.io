@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.19.1 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.20.0 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
