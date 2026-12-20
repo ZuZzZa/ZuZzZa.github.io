@@ -1,9 +1,9 @@
-# teplyk.yaml — версія 0.22.0
+# teplyk.yaml — версія 0.24.0
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.22.0"
+  fw_version: "0.24.0"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
@@ -11,7 +11,7 @@ substitutions:
   # http://teplyk.local, точка доступу для налаштування — Teplyk-XXXX.
   # Перейменування — у файлі свого пристрою (як boiler.yaml).
   name: teplyk
-  friendly_name: "Теплик"
+  friendly_name: "Teplyk"
   mac_suffix: "true"
   # коротка адреса .local замість імені з хвостом ("" — не міняти)
   mdns_name: "teplyk"
@@ -46,6 +46,8 @@ esphome:
           wifi::global_wifi_component->set_ap(ap);
   - priority: -100
     then:
+      # Лічильник запусків
+      - lambda: 'id(restarts_today) += 1; id(restarts_total) += 1;'
       # Пароль сторінки, змінений на самому пристрої (якщо змінювали)
       - lambda: |-
           if (id(pw_custom)[0] != 0)
@@ -71,6 +73,10 @@ esp32:
     type: esp-idf
 
 logger:
+
+# Діагностика: причина останнього перезапуску, вільна пам'ять
+debug:
+  update_interval: 60s
 
 # Налаштування пишуться у флеш через 5 с після зміни,
 # тож переживають вимкнення світла.
@@ -113,7 +119,7 @@ http_request:
 update:
   - platform: http_request
     id: fw_update
-    name: "Прошивка"
+    name: "Firmware"
     source: ${update_manifest}
     update_interval: 6h
 
@@ -283,6 +289,9 @@ globals:
   - {id: cycles_yday, type: uint32_t, restore_value: true, initial_value: '0'}
   - {id: stat_day, type: int, restore_value: true, initial_value: '-1'}
   - {id: save_tick, type: int, initial_value: '0'}
+  # Скільки разів пристрій запускався: сьогодні і всього
+  - {id: restarts_today, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: restarts_total, type: uint32_t, restore_value: true, initial_value: '0'}
   # Провітрювання: до якого моменту (millis, 0 — ні), коли почалося, мінімум за цей час
   - {id: vent_until1, type: uint32_t, initial_value: '0'}
   - {id: vent_until2, type: uint32_t, initial_value: '0'}
@@ -346,26 +355,26 @@ sensor:
   # Скільки хвилин ще триває провітрювання в зоні (0 — ні)
   - platform: template
     id: vent1_min
-    name: "Датчик 1: провітрювання, хв"
+    name: "Zone 1 airing left"
     unit_of_measurement: "min"
     accuracy_decimals: 0
     update_interval: never
   - platform: template
     id: vent2_min
-    name: "Датчик 2: провітрювання, хв"
+    name: "Zone 2 airing left"
     unit_of_measurement: "min"
     accuracy_decimals: 0
     update_interval: never
   - platform: template
     id: z1_temp
-    name: "Датчик 1: температура"
+    name: "Zone 1 temperature"
     unit_of_measurement: "°C"
     device_class: temperature
     accuracy_decimals: 1
     update_interval: never
   - platform: template
     id: z2_temp
-    name: "Датчик 2: температура"
+    name: "Zone 2 temperature"
     unit_of_measurement: "°C"
     device_class: temperature
     accuracy_decimals: 1
@@ -475,7 +484,7 @@ sensor:
   # Температура вибраного провідного датчика
   - platform: template
     id: wired_temp
-    name: "Провідний датчик: температура"
+    name: "Wired sensor temperature"
     unit_of_measurement: "°C"
     device_class: temperature
     accuracy_decimals: 1
@@ -484,14 +493,14 @@ sensor:
   # По якій температурі зараз керується котел
   - platform: template
     id: ctrl_temp
-    name: "Керує: температура"
+    name: "Control temperature"
     unit_of_measurement: "°C"
     device_class: temperature
     accuracy_decimals: 1
     update_interval: never
   - platform: template
     id: ctrl_target
-    name: "Керує: ціль"
+    name: "Control target"
     unit_of_measurement: "°C"
     accuracy_decimals: 1
     update_interval: never
@@ -499,68 +508,96 @@ sensor:
   # Облік роботи котла
   - platform: template
     id: heat_today_h
-    name: "Нагрів сьогодні"
+    name: "Heating today"
     unit_of_measurement: "h"
     accuracy_decimals: 2
     state_class: total_increasing
     update_interval: never
   - platform: template
     id: heat_yday_h
-    name: "Нагрів вчора"
+    name: "Heating yesterday"
     unit_of_measurement: "h"
     accuracy_decimals: 2
     update_interval: never
   - platform: template
     id: cycles_today_s
-    name: "Вмикань сьогодні"
+    name: "Starts today"
     accuracy_decimals: 0
     update_interval: never
   - platform: template
     id: cycles_yday_s
-    name: "Вмикань вчора"
+    name: "Starts yesterday"
     accuracy_decimals: 0
     update_interval: never
 
   - platform: wifi_signal
-    name: "WiFi сигнал"
+    name: "WiFi signal"
     update_interval: 60s
     entity_category: diagnostic
   - platform: uptime
-    name: "Аптайм"
+    name: "Uptime"
     update_interval: 60s
     entity_category: diagnostic
+  # Стабільність: перезапуски за сьогодні і всього (лічильники у флеші)
+  - platform: template
+    id: restarts_today_s
+    name: "Restarts today"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return id(restarts_today);'
+  - platform: template
+    id: restarts_total_s
+    name: "Restarts total"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 60s
+    lambda: 'return id(restarts_total);'
+  - platform: debug
+    free:
+      name: "Free memory"
+      entity_category: diagnostic
+    block:
+      name: "Largest free block"
+      entity_category: diagnostic
 
 text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Last restart reason"
+      entity_category: diagnostic
   # Яка сутність HA надсилає температуру в зону (з автоматизації HA)
   - platform: template
     id: ha_ent1
-    name: "Датчик 1: сутність HA"
+    name: "Zone 1 HA entity"
     entity_category: diagnostic
     update_interval: never
   - platform: template
     id: ha_ent2
-    name: "Датчик 2: сутність HA"
+    name: "Zone 2 HA entity"
     entity_category: diagnostic
     update_interval: never
   # Який датчик зараз керує котлом (назва зони + джерело)
   - platform: template
     id: ctrl_name
-    name: "Керує: датчик"
+    name: "Control sensor"
     update_interval: never
   # Який режим зараз діє: Вдома / Еко / Від'їзд
   - platform: template
     id: active_mode
-    name: "Активний режим"
+    name: "Active mode"
     update_interval: never
   # Стан провідного датчика: знайдено на ... / шукаю / не знайдено
   - platform: template
     id: wired_found
-    name: "Провідний датчик: стан"
+    name: "Wired sensor status"
     entity_category: diagnostic
     update_interval: never
   - platform: template
     id: fw_version_text
-    name: "Версія прошивки"
+    name: "Firmware version"
     entity_category: diagnostic
     update_interval: 3600s
     lambda: 'return {"${fw_version}"};'
@@ -569,7 +606,7 @@ text_sensor:
   # Час на пристрої: "14:05, нд 20.12" + звідки взято
   - platform: template
     id: clock_text
-    name: "Час на пристрої"
+    name: "Device time"
     entity_category: diagnostic
     update_interval: 60s
     lambda: |-
@@ -580,29 +617,29 @@ text_sensor:
       return {tm.strftime("%H:%M, %d.%m.%Y") + " · " + src};
   - platform: template
     id: hist_text
-    name: "Історія"
+    name: "History"
     entity_category: diagnostic
     disabled_by_default: true
     update_interval: never
   - platform: template
     id: status_text
-    name: "Стан"
+    name: "Status"
     update_interval: never
   # Звідки зараз береться температура датчика: HA / BT / пусто
   - platform: template
     id: src1
-    name: "Датчик 1: джерело"
+    name: "Zone 1 source"
     entity_category: diagnostic
     update_interval: never
   - platform: template
     id: src2
-    name: "Датчик 2: джерело"
+    name: "Zone 2 source"
     entity_category: diagnostic
     update_interval: never
   # Знайдені поруч датчики: "MAC,темп,rssi;..."
   - platform: template
     id: found_list
-    name: "Знайдені датчики"
+    name: "Sensors nearby"
     entity_category: diagnostic
     update_interval: never
 
@@ -610,7 +647,7 @@ binary_sensor:
   # Сторінка показує попередження, поки стоїть пароль за замовчуванням
   - platform: template
     id: default_pw
-    name: "Пароль за замовчуванням"
+    name: "Default password"
     entity_category: diagnostic
     lambda: 'return id(pw_custom)[0] == 0 && std::string("${web_password}") == "teplyk-setup";'
 
@@ -633,14 +670,14 @@ binary_sensor:
             ESP_LOGW("auth", "Пароль сторінки скинуто кнопкою BOOT");
   - platform: template
     id: heating_bs
-    name: "Котел гріє"
+    name: "Boiler heating"
   - platform: template
     id: failsafe_sensor
-    name: "Аварійний режим активний"
+    name: "Fail-safe active"
     device_class: problem
   - platform: template
     id: limit_bs
-    name: "Межа перегріву спрацювала"
+    name: "Overheat limit"
     device_class: heat
 
 # ---------------------------------------------------------------
@@ -651,7 +688,7 @@ text:
   # ніде не показується і не відправляється в HA, лише зберігається у флеш.
   - platform: template
     id: pw_new
-    name: "Новий пароль сторінки"
+    name: "New page password"
     entity_category: config
     mode: password
     optimistic: false
@@ -669,7 +706,7 @@ text:
   # Встановити час вручну: "2026-12-20 14:05" (місцевий час)
   - platform: template
     id: man_set
-    name: "Встановити час"
+    name: "Set time"
     entity_category: config
     mode: text
     optimistic: true
@@ -698,7 +735,7 @@ text:
             id(clock_text).update();
   - platform: template
     id: name1
-    name: "Датчик 1: назва"
+    name: "Zone 1 name"
     entity_category: config
     mode: text
     max_length: 32
@@ -707,7 +744,7 @@ text:
     initial_value: "Другий поверх"
   - platform: template
     id: name2
-    name: "Датчик 2: назва"
+    name: "Zone 2 name"
     entity_category: config
     mode: text
     max_length: 32
@@ -716,7 +753,7 @@ text:
     initial_value: "Перший поверх"
   - platform: template
     id: mac1
-    name: "Датчик 1: MAC"
+    name: "Zone 1 MAC"
     entity_category: config
     mode: text
     max_length: 17
@@ -730,7 +767,7 @@ text:
             id(t1b) = NAN; id(s1b) = 0;
   - platform: template
     id: mac2
-    name: "Датчик 2: MAC"
+    name: "Zone 2 MAC"
     entity_category: config
     mode: text
     max_length: 17
@@ -753,7 +790,7 @@ switch:
   # зона на паузі (тримає лише мінімум «Від'їзд»)
   - platform: template
     id: vent_en
-    name: "Провітрювання: виявляти"
+    name: "Airing detection"
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
@@ -770,7 +807,7 @@ switch:
   # підписується на проксі лише під час підключення).
   - platform: template
     id: bt_proxy_sw
-    name: "Bluetooth-проксі для HA"
+    name: "Bluetooth proxy"
     entity_category: config
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
@@ -792,7 +829,7 @@ switch:
   # Загальний вимикач опалення
   - platform: template
     id: heating_enabled
-    name: "Опалення"
+    name: "Heating"
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
 
@@ -851,17 +888,17 @@ script:
 
 button:
   - platform: template
-    name: "Датчик 1: скасувати провітрювання"
+    name: "Zone 1 cancel airing"
     on_press:
       - lambda: 'id(vent_until1) = 0; id(vent1_min).publish_state(0);'
   - platform: template
-    name: "Датчик 2: скасувати провітрювання"
+    name: "Zone 2 cancel airing"
     on_press:
       - lambda: 'id(vent_until2) = 0; id(vent2_min).publish_state(0);'
   # Разовий пошук провідного датчика на всіх безпечних пінах
   - platform: template
     id: ds_search_btn
-    name: "Провідний датчик: знайти"
+    name: "Wired sensor find"
     entity_category: config
     on_press:
       - lambda: |-
@@ -874,14 +911,14 @@ button:
           id(ds_7).update();
           id(ds_10).update();
   - platform: restart
-    name: "Перезапуск"
+    name: "Restart"
     entity_category: config
 
 select:
   # Часовий пояс (для розкладу день/ніч, статистики й графіка)
   - platform: template
     id: tz_sel
-    name: "Часовий пояс"
+    name: "Time zone"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -907,7 +944,7 @@ select:
   # Звідки брати час: з інтернету (NTP / Home Assistant) або вручну
   - platform: template
     id: time_src
-    name: "Джерело часу"
+    name: "Time source"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -927,7 +964,7 @@ select:
 
   - platform: template
     id: relay_logic
-    name: "Логіка реле"
+    name: "Relay logic"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -944,7 +981,7 @@ select:
   # зоні холодно.
   - platform: template
     id: control_mode
-    name: "Режим керування"
+    name: "Control mode"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -958,7 +995,7 @@ select:
   # своя денна ("ціль") і нічна ("ціль вночі") температура.
   - platform: template
     id: run_mode
-    name: "Режим"
+    name: "Mode"
     optimistic: true
     restore_value: true
     options:
@@ -971,7 +1008,7 @@ select:
   # Пін провідного датчика. "Вимкнено" - не опитувати взагалі.
   - platform: template
     id: wired_pin
-    name: "Провідний датчик: GPIO"
+    name: "Wired sensor GPIO"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -993,7 +1030,7 @@ select:
   # Звідки брати температуру датчиків
   - platform: template
     id: source_mode
-    name: "Джерело даних"
+    name: "Data source"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1006,7 +1043,7 @@ select:
   # У гібридному режимі: яке джерело брати першим, друге - запасне
   - platform: template
     id: source_priority
-    name: "Пріоритет джерела"
+    name: "Source priority"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1017,7 +1054,7 @@ select:
 
   - platform: template
     id: failsafe_mode
-    name: "Аварійний режим"
+    name: "Fail-safe mode"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1029,7 +1066,7 @@ select:
 number:
   - platform: template
     id: vent_drop
-    name: "Провітрювання: падіння, °C"
+    name: "Airing drop"
     entity_category: config
     unit_of_measurement: "°C"
     optimistic: true
@@ -1041,7 +1078,7 @@ number:
     mode: box
   - platform: template
     id: vent_win
-    name: "Провітрювання: за, хв"
+    name: "Airing window"
     entity_category: config
     unit_of_measurement: "min"
     optimistic: true
@@ -1053,7 +1090,7 @@ number:
     mode: box
   - platform: template
     id: vent_pause
-    name: "Провітрювання: пауза, хв"
+    name: "Airing pause"
     entity_category: config
     unit_of_measurement: "min"
     optimistic: true
@@ -1065,7 +1102,7 @@ number:
     mode: box
   - platform: template
     id: target1
-    name: "Датчик 1: ціль"
+    name: "Zone 1 target"
     unit_of_measurement: "°C"
     optimistic: true
     restore_value: true
@@ -1076,7 +1113,7 @@ number:
     mode: box
   - platform: template
     id: target2
-    name: "Датчик 2: ціль"
+    name: "Zone 2 target"
     unit_of_measurement: "°C"
     optimistic: true
     restore_value: true
@@ -1089,7 +1126,7 @@ number:
   # незалежно від режиму. Працює для обох датчиків, коли вони на зв'язку.
   - platform: template
     id: max1
-    name: "Датчик 1: максимум"
+    name: "Zone 1 maximum"
     unit_of_measurement: "°C"
     entity_category: config
     optimistic: true
@@ -1101,7 +1138,7 @@ number:
     mode: box
   - platform: template
     id: max2
-    name: "Датчик 2: максимум"
+    name: "Zone 2 maximum"
     unit_of_measurement: "°C"
     entity_category: config
     optimistic: true
@@ -1115,7 +1152,7 @@ number:
   # Провідний датчик: працює, тільки коли замовкли обидва датчики 1 і 2
   - platform: template
     id: target3
-    name: "Провідний датчик: ціль"
+    name: "Wired sensor target"
     unit_of_measurement: "°C"
     entity_category: config
     optimistic: true
@@ -1127,7 +1164,7 @@ number:
     mode: box
   - platform: template
     id: max3
-    name: "Провідний датчик: максимум"
+    name: "Wired sensor maximum"
     unit_of_measurement: "°C"
     entity_category: config
     optimistic: true
@@ -1141,7 +1178,7 @@ number:
   # Еко: цілі всіх зон нижчі на стільки градусів (режим "Еко")
   - platform: template
     id: eco_delta
-    name: "Еко: знизити на, °C"
+    name: "Eco lower by"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1153,7 +1190,7 @@ number:
   # Від'їзд: одна температура для всіх зон (мінімум 5 °C - від замерзання)
   - platform: template
     id: away_temp
-    name: "Від'їзд: тримати, °C"
+    name: "Away temperature"
     unit_of_measurement: "°C"
     optimistic: true
     restore_value: true
@@ -1165,7 +1202,7 @@ number:
   # Розклад для режиму "Авто", години (0.5 = пів години)
   - platform: template
     id: day_from
-    name: "День з, год"
+    name: "Day starts"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1176,7 +1213,7 @@ number:
     mode: box
   - platform: template
     id: night_from
-    name: "Ніч з, год"
+    name: "Night starts"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1188,7 +1225,7 @@ number:
   # Нічні цілі зон (діють у режимі "Авто" вночі)
   - platform: template
     id: night1
-    name: "Датчик 1: ціль вночі"
+    name: "Zone 1 night target"
     unit_of_measurement: "°C"
     optimistic: true
     restore_value: true
@@ -1199,7 +1236,7 @@ number:
     mode: box
   - platform: template
     id: night2
-    name: "Датчик 2: ціль вночі"
+    name: "Zone 2 night target"
     unit_of_measurement: "°C"
     optimistic: true
     restore_value: true
@@ -1213,7 +1250,7 @@ number:
   # на 19 і вимикається на 21.
   - platform: template
     id: temp_range
-    name: "Діапазон, °C"
+    name: "Range"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1225,7 +1262,7 @@ number:
 
   - platform: template
     id: failsafe_heat_min
-    name: "Аварійно гріти, хв"
+    name: "Fail-safe heat"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1236,7 +1273,7 @@ number:
     mode: box
   - platform: template
     id: failsafe_cycle_min
-    name: "Аварійно цикл, хв"
+    name: "Fail-safe cycle"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1247,7 +1284,7 @@ number:
     mode: box
   - platform: template
     id: data_timeout_min
-    name: "Тайм-аут даних, хв"
+    name: "Data timeout"
     entity_category: config
     optimistic: true
     restore_value: true
@@ -1464,6 +1501,7 @@ interval:
             if (id(stat_day) == -1) { id(stat_day) = day; save = true; }
             else if (day != id(stat_day)) {
               id(heat_yday) = id(heat_today);
+              id(restarts_today) = 0;
               id(cycles_yday) = id(cycles_today);
               id(heat_today) = 0;
               id(cycles_today) = 0;
