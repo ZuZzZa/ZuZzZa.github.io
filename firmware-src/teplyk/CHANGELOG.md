@@ -10,6 +10,12 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.19.1 — 2026-12-20
+- Setup access point password is now `teplyk-setup` (same on every device, printed on the label).
+- Wi-Fi timings as in Star Keeper: the access point comes up after 5 minutes without the network
+  (right away if no network is set), connection attempts continue meanwhile, and the device restarts
+  after 60 minutes without Wi-Fi.
+
 ### 0.19.0 — 2026-12-20
 - Network names like Star Keeper: in the router the device shows as `teplyk-XXXXXX` (MAC suffix),
   while the page stays at the short `http://teplyk.local`. The setup access point is `Teplyk-XXXX`
