@@ -27,6 +27,7 @@
     found: "Sensors nearby",
     w: (what) => `Wired sensor ${({"ціль":"target","максимум":"maximum","знайти":"find","температура":"temperature","стан":"status","GPIO":"GPIO"})[what] || what}`,
     wifi: "WiFi signal",
+    chipT: "Chip temperature",
     uptime: "Uptime",
     version: "Firmware version",
     runMode: "Mode",
@@ -152,7 +153,7 @@
     "Якщо ESP вимкнеться, котел не гріє.": "If the ESP goes off, the boiler does not heat.",
     "Мова": "Language",
     "Стан пристрою": "Device health", "Працює без перезапуску": "Running without restart", "Перезапусків сьогодні / всього": "Restarts today / total",
-    "Причина останнього": "Last reason", "Вільна пам'ять": "Free memory", "Сигнал Wi-Fi": "Wi-Fi signal",
+    "Причина останнього": "Last reason", "Вільна пам'ять": "Free memory", "Сигнал Wi-Fi": "Wi-Fi signal", "Температура чипа": "Chip temperature",
     "Якщо перезапусків більше за кількість відключень світла, щось не так: причина підкаже, що саме (живлення, зависання чи пам'ять).": "If there are more restarts than power cuts, something is wrong: the reason shows what (power, a hang or memory).",
     "Провітрювання": "Airing", "Скасувати": "Cancel", "Падіння на": "Drop by", "За": "Within", "Не гріти": "Pause heating for",
     "Якщо в зоні температура різко падає, вважати, що відчинили вікно, і не гріти її": "If a zone suddenly gets colder, assume a window is open and do not heat it",
@@ -569,6 +570,7 @@
       <div class="set row"><span>Причина останнього</span><b id="hWhy" style="text-align:right;font-weight:500;font-size:13px">—</b></div>
       <div class="set row"><span>Вільна пам'ять</span><b id="hMem">—</b></div>
       <div class="set row"><span>Сигнал Wi-Fi</span><b id="hWifi">—</b></div>
+      <div class="set row"><span>Температура чипа</span><b id="hTemp">—</b></div>
       <div class="hint">Якщо перезапусків більше за кількість відключень світла, щось не так: причина підкаже, що саме (живлення, зависання чи пам'ять).</div>
     </details>
 
@@ -897,6 +899,8 @@
       $("hWhy").textContent = why || "—";
       $("hMem").textContent = fm != null ? `${Math.round(fm / 1024)} КБ` : "—";
       $("hWifi").textContent = wf != null ? `${wf} дБм` : "—";
+      const ct = num(val("sensor", N.chipT));
+      $("hTemp").textContent = ct != null ? `${deg(ct)}C` : "—";
       $("hSum").textContent = rt != null ? `перезапусків сьогодні ${rt}` : "";
     }
     const bp = on("switch", N.btProxy);

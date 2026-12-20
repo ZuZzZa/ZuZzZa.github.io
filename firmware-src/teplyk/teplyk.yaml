@@ -537,6 +537,11 @@ sensor:
     accuracy_decimals: 0
     update_interval: never
 
+  # Температура самого чипа ESP32-C3 (для контролю нагріву в корпусі)
+  - platform: internal_temperature
+    name: "Chip temperature"
+    update_interval: 60s
+    entity_category: diagnostic
   - platform: wifi_signal
     name: "WiFi signal"
     update_interval: 60s

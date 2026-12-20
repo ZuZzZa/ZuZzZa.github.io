@@ -22,6 +22,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
   refreshes on its own, and if nothing is found there is a "Search again" button (plus a refresh icon next to a
   found list). If the list is empty the page asks the board for a fresh Wi-Fi scan (new `/scan` address) instead of
   waiting for an old one.
+- New diagnostic "Chip temperature" (ESP32-C3 internal sensor), also shown in Settings, Device health.
 - Page login uses digest authentication, so the password is no longer sent in an easily reversible form.
 - "Later" on the default-password banner now hides it (it did nothing before).
 - Page script renamed from `boiler-ui.js` to `teplyk-ui.js`. Put the new file next to `teplyk.yaml`.
