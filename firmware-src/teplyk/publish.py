@@ -41,6 +41,17 @@ def changelog_notes(ver):
     if cur: notes.append(cur)
     return notes
 
+def summary(text, limit=200):
+    """First sentences of the note that fit in limit characters, never cut mid-sentence."""
+    if len(text) <= limit:
+        return text
+    out = ""
+    for part in re.split(r"(?<=[.!?])\s+", text):
+        if len(out) + len(part) + 1 > limit:
+            break
+        out = (out + " " + part).strip()
+    return out or text[:limit - 1].rstrip() + "…"
+
 def human(n):
     return f"{n / 1048576:.1f} MB" if n >= 1048576 else f"{n // 1024} KB"
 
@@ -72,9 +83,12 @@ def main():
         files.append({"board": "ESP32-C3", "type": "full", "name": full_name,
                       "size": human(os.path.getsize(full)), "path": full_rel})
     notes = [n for n in a.notes.splitlines() if n.strip()] or changelog_notes(ver) or [f"Teplyk {ver}"]
+    bad = [n for n in notes if re.search("[\u0400-\u04FF]", n)]
+    if bad:
+        sys.exit("Release notes must be in English, found Cyrillic in: " + bad[0][:80])
     today = date.today().isoformat()
     manifest = {"name": "Teplyk", "version": ver, "builds": [{"chipFamily": "ESP32-C3", "ota": {
-        "path": f"v{ver}/{ota_name}", "md5": md5, "summary": notes[0][:200],
+        "path": f"v{ver}/{ota_name}", "md5": md5, "summary": summary(notes[0]),
         "release_url": "https://igorg.dev/#/firmware"}}]}
     json.dump(manifest, open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     latest = {"version": ver, "date": today, "ota": f"firmware/teplyk/v{ver}/{ota_name}", "ota_sha256": sha,

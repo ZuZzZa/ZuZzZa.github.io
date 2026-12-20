@@ -27,7 +27,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
   the zone pauses for 20 minutes and only keeps the Away minimum. It ends early once the temperature
   starts rising again. The zone card shows "Airing, N min left" with a Cancel button.
 - Settings → Airing: on/off switch (on by default), drop, window and pause length. New HA entities:
-  "Провітрювання: …" settings, "Датчик N: провітрювання, хв", "Датчик N: скасувати провітрювання".
+  airing settings, time left per zone and a cancel button per zone.
 - The status line under the page title is gone: the same information is on the cards.
 - History chart updates every minute instead of every 10, so it matches "Today heating" right away
   (the copy of the open hour is still written to flash every 10 minutes).
@@ -47,7 +47,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ### 0.20.1 — 2026-12-20
 - Warning banner at the top of the page while the default password is in use, with a "Later" button
-  that hides it in this browser. New diagnostic entity "Пароль за замовчуванням".
+  that hides it in this browser. New diagnostic entity for the default password.
 
 ### 0.20.0 — 2026-12-20
 - The device page now asks for a login, as in Star Keeper: user `admin`, password `teplyk-setup`
@@ -157,7 +157,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 - The Heating card shows the temperature the boiler is controlled by: a big number with the zone name,
   the source (Bluetooth / via HA / wired) and the current target including the mode.
   In "Two zones" it shows the zone that is coldest relative to its target.
-- New HA entities: "Керує: температура", "Керує: ціль", "Керує: датчик".
+- New HA entities: controlling temperature, target and sensor.
 
 ### 0.10.0 — 2026-12-20
 - Auto mode reworked: instead of "Eco on a schedule" there are now Day and Night.
@@ -197,7 +197,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 - Control mode buttons are labelled with zone names instead of "Sensor 1/2"; sensor cards show the zone number.
 
 ### 0.6.2 — 2026-12-20
-- Firmware version at the bottom of the page and in HA ("Версія прошивки" entity, device Firmware field).
+- Firmware version at the bottom of the page and in HA (firmware version entity, device Firmware field).
 - This changelog.
 
 ### 0.6.1 — 2026-12-20
@@ -217,7 +217,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ### 0.5.0 — 2026-12-20
 - "Relay logic" switch: "Closed = heat" / "Closed = stop" (stop for Rinnai CN16), survives power cuts.
-- The relay entity in HA renamed to "Котел гріє".
+- The relay entity in HA renamed to "Boiler heating".
 
 ### 0.4.0 — 2026-12-20
 - Adjustable ± range around the target (default 1 °C), on the page and in HA.
