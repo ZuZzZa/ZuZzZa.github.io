@@ -1,195 +1,181 @@
 # Changelog
 
-Версія прошивки задається в `firmware/boiler.yaml` (`fw_version`), номер стоїть і в першому рядку обох файлів,
-а копія кожної версії лежить у `firmware/releases/vX.Y.Z/` під звичайними назвами
-(`boiler.yaml`, `boiler-ui.js`), тож будь-яку версію можна просто перетягнути в esphome і видна внизу сторінки boiler.local
-та в Home Assistant (Пристрої → Котел). При кожній зміні прошивки чи сторінки: підняти версію
-і додати запис сюди.
+The firmware version is set in `firmware/teplyk.yaml` (`fw_version`) and is also written on the first
+line of `teplyk.yaml` and `boiler-ui.js`. A copy of every version lives in `firmware/releases/vX.Y.Z/`
+under the normal file names, so any version can be dropped into ESPHome as is. The version shows at the
+bottom of the device page and in Home Assistant (Devices → the device → Firmware). For every change to the
+firmware or the page: bump the version and add an entry here.
 
-Схема номерів: `0.X.0` — нова можливість, `0.X.Y` — виправлення.
+Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
-## Прошивка
+## Firmware
 
 ### 0.18.0 — 2026-12-20
-- Англійська мова сторінки. За замовчуванням — мова браузера (українська для uk,
-  інакше англійська); перемикач «Мова» вгорі налаштувань, вибір зберігається в браузері.
-  Переклад охоплює й повідомлення прошивки (стан, режим, провідний датчик, час).
-  Назви зон, які задав користувач, не перекладаються. В англійській — десяткова крапка.
+- English page. The default language comes from the browser (Ukrainian for `uk`, English otherwise);
+  a Language switch sits at the top of Settings and the choice is remembered in the browser.
+  Firmware messages (status, mode, wired sensor, time) are translated too. Zone names entered by the
+  user are not translated. English uses a decimal point.
 
 ### 0.17.0 — 2026-12-20
-- Пасивний Bluetooth-проксі для Home Assistant: пересилає оголошення BLE-пристроїв
-  поруч (без підключень). Перемикач у налаштуваннях, за замовчуванням вимкнено;
-  після перемикання пристрій перезапускається.
+- Passive Bluetooth proxy for Home Assistant: forwards advertisements of nearby BLE devices
+  (no connections). Switch in Settings, off by default; the device restarts after switching.
 
 ### 0.16.0 — 2026-12-20
-- Історія не губиться при коротких обривах живлення (перемикання інвертора):
-  незакрита година копіюється у флеш раз на 10 хв, після перезапуску година
-  продовжується або закривається з цієї копії. Втрата — щонайбільше 10 хвилин.
+- History survives short power cuts (inverter switchover): the open hour is copied to flash every
+  10 minutes and, after a restart, the hour continues or is closed from that copy. At most 10 minutes are lost.
 
 ### 0.15.3 — 2026-12-20
-- Виправлено збірку: DSTRule / ParsedTimezone є і в api, і в time — тепер повні
-  імена esphome::time::...
+- Build fix: `DSTRule` / `ParsedTimezone` exist in both `api` and `time`; fully qualified as `esphome::time::`.
 
 ### 0.15.2 — 2026-12-20
-- Виправлено: «Duplicate key on_value» — блок «Джерело часу» стояв усередині
-  вибору часового поясу. Перевірка тепер ловить дублікати ключів.
+- Fix: "Duplicate key on_value". The time source block had ended up inside the time zone select.
+  The config check now catches duplicate keys.
 
 ### 0.15.1 — 2026-12-20
-- Прошивка тепер «Теплик»: уся логіка в teplyk.yaml, ім'я за замовчуванням
-  teplyk-XXXXXX.local (хвіст з MAC), точка доступу «Teplyk Setup».
-- boiler.yaml — файл мого пристрою: перейменовано на boiler (без хвоста),
-  мій Wi-Fi і ключ API. Для нового пристрою — свій такий короткий файл.
-- Оновлення з хаба: https://igorg.dev/firmware/teplyk/manifest.json
-  (формат маніфесту ESPHome, приклад у firmware/update-manifest.example.json).
+- The firmware is now **Teplyk**: all logic lives in `teplyk.yaml`. Default name `teplyk-XXXXXX.local`
+  (MAC suffix), setup access point "Teplyk Setup".
+- `boiler.yaml` is my device file: renamed to `boiler` (no suffix), my Wi-Fi and API key.
+  A new device gets its own short file like that.
+- Updates from the hub: `https://igorg.dev/firmware/teplyk/manifest.json`
+  (ESPHome manifest format, example in `firmware/update-manifest.example.json`).
 
 ### 0.15.0 — 2026-12-20
-- Виправлено збірку 0.14.0 під ESPHome 2026: вибір у select читається через індекс,
-  часовий пояс задається структурою (set_global_tz), ініціалізація історії.
-- Вкладки прибрано: праворуч угорі кнопка-шестерня відкриває налаштування, хрестик закриває.
-- Час: перемикач «З інтернету / Вручну». Вручну — дата й час (або «Час телефона»);
-  годинник іде сам, у флеш зберігається раз на 10 хв, після вимкнення світла
-  продовжує з останнього збереженого. Вибір країни/міста (13 варіантів) для поясу й літнього часу.
-- Оновлення з хаба прошивок: пристрій раз на 6 год читає маніфест (адреса в
-  substitutions → update_manifest), показує нову версію й кнопку «Оновити».
-  Приклад маніфесту — firmware/update-manifest.example.json.
+- Fixed the 0.14.0 build for ESPHome 2026: selects are read by index, the time zone is set as a
+  structure (`set_global_tz`), history initialisation fixed.
+- Tabs removed: a gear button at the top right opens Settings, a cross closes them.
+- Time: "From the internet / Manual" switch. Manual takes a date and time (or "Phone time"); the clock
+  runs on its own, is saved to flash every 10 minutes and continues from the last saved time after a
+  power cut. Country / city choice (13 options) for the time zone and daylight saving time.
+- Updates from the firmware hub: every 6 hours the device reads the manifest (URL in
+  `substitutions → update_manifest`) and shows the new version with an Update button.
 
-### 0.14.0 — 2026-12-20 (не зібралася на ESPHome 2026, виправлено в 0.15.0)
-- Історія роботи: щогодини пристрій записує хвилини нагріву й середню температуру
-  обох зон. Зберігається 30 діб, у флеш пишеться раз на годину (при вимкненні світла
-  втрачається щонайбільше поточна година). Працює без Home Assistant.
-- На головній — картка «Історія»: стовпчики нагріву й лінії температур зон,
-  перемикач Доба / Тиждень / Місяць, натискання на стовпчик показує деталі.
-- Дві вкладки: «Котел» (опалення, режим, зони, історія) і «Налаштування»
-  (датчики, джерело даних, провідний датчик, аварійний режим, реле, час).
-- Нова картка «Час»: час на пристрої, звідки він узятий, вибір часового поясу
-  (зберігається).
-- Сутність «Історія» в HA за замовчуванням вимкнена (довгий рядок).
+### 0.14.0 — 2026-12-20 (did not build on ESPHome 2026, fixed in 0.15.0)
+- Heating history: every hour the device records minutes of heating and the average temperature of
+  both zones. Kept for 30 days, written to flash once an hour. Works without Home Assistant.
+- History card on the main page: heating bars and zone temperature lines, Day / Week / Month switch,
+  tapping a bar shows details.
+- Two tabs: Boiler (heating, mode, zones, history) and Settings (sensors, data source, wired sensor,
+  fail-safe, relay, time).
+- New Time card: device time, where it comes from, time zone choice (saved).
+- The "History" entity is disabled by default in HA (long string).
 
 ### 0.13.4 — 2026-12-20
-- На широкому екрані дві колонки: ліворуч «Опалення» і «Режим», праворуч обидві зони
-  одна під одною. Налаштування нижче, плиткою по дві. На телефоні без змін.
+- Wide screens get two columns: Heating and Mode on the left, both zones stacked on the right.
+  Settings below, two tiles per row. Phone layout unchanged.
 
 ### 0.13.3 — 2026-12-20
-- Сторінка адаптивна: на екрані ширшому за 760 px картки стають у кілька колонок
-  (на ноутбуці — 2–3 поруч), на телефоні лишаються одна під одною.
+- Responsive page: wider than 760 px the cards flow into several columns; on a phone they stay stacked.
 
 ### 0.13.2 — 2026-12-20
-- Сторінка: попередження на картці зони, якщо сутність HA, що надсилає їй температуру,
-  судячи з назви, від іншого датчика, ніж прив'язаний по Bluetooth (наприклад, 55DC у зоні з CB:C0).
+- Zone card warns when the HA entity that sends it a temperature looks like a different sensor than
+  the one bound over Bluetooth (e.g. 55DC in the zone bound to CB:C0).
 
 ### 0.13.1 — 2026-12-20
-- Сторінка: стан котла показано іконкою котла замість маленької плашки. Гріє — помаранчеве
-  полум'я, що мерехтить; чекає — без вогню, зелений індикатор; перегрів і аварійний режим —
-  помаранчевий знак оклику; вимкнено — сіра іконка. Під станом коротке пояснення.
+- Boiler state shown as a boiler icon instead of a small pill: heating — flickering orange flame;
+  idle — no flame, green light; overheat and fail-safe — orange exclamation mark; off — grey icon.
+  A short explanation under the state.
 
 ### 0.13.0 — 2026-12-20
-- Канал HA перероблено: датчик для зони тепер вибирається в Home Assistant зі списку,
-  а не вписується у файл. HA сам надсилає температуру через дію `esphome.boiler_zone_temperature`
-  (при кожній зміні і щохвилини). Шаблон автоматизації — `ha/boiler_zone_sensor.yaml`.
-- Прибрано вшиті в прошивку сенсори HA (`ha_sensor_1/2`, суфікси MAC). Поки автоматизацію
-  не створено, канал HA мовчить; у режимі «HA + Bluetooth» зони беруть дані з Bluetooth.
-- На картці зони видно, яка сутність HA надсилає їй температуру.
-- Відв'язування Bluetooth-датчика більше не скидає дані, що прийшли з HA.
+- HA channel reworked: the zone sensor is now picked in Home Assistant from a list instead of being
+  written into the file. HA sends the temperature itself through the `esphome.boiler_zone_temperature`
+  action (on every change and every minute). Automation blueprint: `ha/boiler_zone_sensor.yaml`.
+- Removed the HA sensors built into the firmware (`ha_sensor_1/2`, MAC suffixes). Until the automation
+  exists the HA channel is silent; in "HA + Bluetooth" mode zones use Bluetooth.
+- The zone card shows which HA entity sends it a temperature.
+- Unbinding a Bluetooth sensor no longer clears data that came from HA.
 
 ### 0.12.0 — 2026-12-20
-- Сторінка коротша: рідкісні налаштування згорнуті в блоки під заголовком «Налаштування»
-  (Датчики поруч, Джерело даних, Провідний датчик, Якщо зникнуть усі датчики, Підключення до котла).
-  На згорнутому блоці видно коротке поточне значення, розгорнуті блоки браузер запам'ятовує.
-- «Максимум (стоп котла)» у зонах схований у «Додатково» з поясненням.
-- Номер версії в першому рядку обох файлів; копії кожної версії — у firmware/releases/vX.Y.Z/
-  під звичайними назвами boiler.yaml і boiler-ui.js.
+- Shorter page: rarely used settings collapsed into blocks under "Settings" (Sensors nearby, Data source,
+  Wired sensor, If all sensors go quiet, Boiler connection). A collapsed block shows its current value;
+  the browser remembers which blocks are open.
+- Zone "Maximum (stops the boiler)" moved under "More" with an explanation.
+- Version number on the first line of both files; a copy of every version in `firmware/releases/vX.Y.Z/`.
 
 ### 0.11.0 — 2026-12-20
-- У картці «Опалення» видно температуру, по якій зараз керується котел: великим числом,
-  з назвою зони, джерелом (Bluetooth / через HA / провідний) і поточною ціллю з урахуванням режиму.
-  У режимі «Дві зони» показується зона, якій найхолодніше відносно її цілі.
-- Нові сутності в HA: «Керує: температура», «Керує: ціль», «Керує: датчик».
+- The Heating card shows the temperature the boiler is controlled by: a big number with the zone name,
+  the source (Bluetooth / via HA / wired) and the current target including the mode.
+  In "Two zones" it shows the zone that is coldest relative to its target.
+- New HA entities: "Керує: температура", "Керує: ціль", "Керує: датчик".
 
 ### 0.10.0 — 2026-12-20
-- Режим «Авто» перероблено: замість «Еко за розкладом» тепер День і Ніч.
-  У кожної зони дві цілі — «Ціль вдень» і «Ціль вночі» (задаються прямо, не різницею),
-  години «День з» (за замовчуванням 06:30) і «Ніч з» (23:00). Вночі можна й тепліше, ніж вдень.
-- «Еко» лишився окремим ручним режимом: усі цілі нижчі на задані градуси.
-- Налаштування «Еко з / Еко до» прибрано (у HA зависнуть як недоступні, їх можна видалити).
+- Auto mode reworked: instead of "Eco on a schedule" there are now Day and Night.
+  Each zone has a day target and a night target (set directly, not as a difference), plus
+  "Day starts" (default 06:30) and "Night starts" (23:00). Night may be warmer than day.
+- Eco stays as a separate manual mode: all targets lower by a set number of degrees.
+- "Eco from / Eco to" removed (they remain unavailable in HA and can be deleted).
 
 ### 0.9.1 — 2026-12-20
-- Сторінка, картка «Режим»: показуються лише налаштування вибраного режиму
-  (Авто — години й зниження, Еко — зниження, Від'їзд — температура, Вдома — нічого),
-  зрозуміліші підписи («Еко вмикається о 23:00», «Тримати в усіх зонах 15,0°»).
+- Mode card shows only the settings of the selected mode, with clearer labels.
 
 ### 0.9.0 — 2026-12-20
-- Режими: Авто (розклад) / Вдома / Еко / Від'їзд.
-  - Еко: цілі всіх зон нижчі на задану кількість градусів (за замовчуванням 2).
-  - Від'їзд: одна температура для всіх зон (5–20 °C, за замовчуванням 15).
-  - Авто: Еко у задані години (за замовчуванням 23:00–06:30, можна через північ), решту часу Вдома.
-  - Межі перегріву діють у всіх режимах. На картках зон видно поточну ціль з урахуванням режиму.
-- Час: SNTP (Europe/Kyiv), запасний — з Home Assistant.
-- Облік роботи котла: години нагріву і кількість вмикань сьогодні та вчора
-  (сутності в HA і рядок на сторінці). Лічильники зберігаються у флеш раз на 10 хв.
+- Modes: Auto (schedule) / Home / Eco / Away.
+  - Eco: all zone targets lower by a set number of degrees (default 2).
+  - Away: one temperature for all zones (5–20 °C, default 15).
+  - Auto: Eco during set hours (default 23:00–06:30, may cross midnight), Home otherwise.
+  - Overheat limits apply in every mode. Zone cards show the current target including the mode.
+- Time: SNTP (Europe/Kyiv), Home Assistant as backup.
+- Boiler statistics: heating hours and number of starts today and yesterday (HA entities and a line on
+  the page). Counters are saved to flash every 10 minutes.
 
 ### 0.8.1 — 2026-12-20
-- Виправлено збірку 0.8.0: випадково зник сенсор `wired_temp`
-  («Провідний датчик: температура»), Builder писав «Couldn't find ID 'wired_temp'».
+- Fixed the 0.8.0 build: the `wired_temp` sensor had gone missing
+  (Builder: "Couldn't find ID 'wired_temp'").
 
 ### 0.8.0 — 2026-12-20
-- Провідний датчик DS18B20: за замовчуванням «Вимкнено» і не опитується взагалі.
-  Пін задається вручну (GPIO 3, 5, 6, 7, 10) або кнопкою «Знайти»: разовий пошук
-  на всіх безпечних пінах, знайдений пін вибирається сам. Опитується лише вибраний пін.
-- Кнопка «Перезапуск» (на сторінці з'являється, якщо датчик не знайдено:
-  ESPHome бачить провідні датчики, підключені на момент старту).
-- Підзаголовок картки показує вибраний пін або «вимкнено, рекомендую GPIO5».
+- Wired DS18B20 sensor: "Off" by default and not polled at all. The pin is set by hand (GPIO 3, 5, 6, 7, 10)
+  or with the Find button: a one-off search on all safe pins that selects the pin it finds. Only the
+  selected pin is polled.
+- Restart button (shown when no sensor is found: ESPHome only sees wired sensors present at boot).
+- The card subtitle shows the selected pin or "off, GPIO5 recommended".
 
-### 0.7.0 — 2026-12-20 (не встановлювалася)
-- Вибір піна провідного датчика: Авто або GPIO 3, 5, 6, 7, 10. Замінено в 0.8.0.
+### 0.7.0 — 2026-12-20 (never installed)
+- Wired sensor pin choice: Auto or GPIO 3, 5, 6, 7, 10. Replaced in 0.8.0.
 
 ### 0.6.3 — 2026-12-20
-- Сторінка: кнопки режиму керування підписані назвами зон замість «Датчик 1/2»,
-  на картках датчиків видно номер зони («Зона 1», «Зона 2»).
+- Control mode buttons are labelled with zone names instead of "Sensor 1/2"; sensor cards show the zone number.
 
 ### 0.6.2 — 2026-12-20
-- Версія прошивки: на сторінці внизу і в HA (сутність «Версія прошивки», поле «Прошивка» пристрою).
-- Цей changelog.
+- Firmware version at the bottom of the page and in HA ("Версія прошивки" entity, device Firmware field).
+- This changelog.
 
 ### 0.6.1 — 2026-12-20
-- Виправлено: після відв'язування або заміни датчика зона ще до 10 хв показувала стару
-  температуру з позначкою «Bluetooth». Тепер дані зони скидаються одразу при зміні MAC.
-- Сторінка: у списку «Датчики поруч» кнопки винесені окремим рядком, MAC видно повністю,
-  показано сигнал у дБм, прив'язана кнопка підсвічена.
+- Fix: after unbinding or replacing a sensor, the zone kept showing the old temperature marked "Bluetooth"
+  for up to 10 minutes. Zone data is now cleared as soon as the MAC changes.
+- "Sensors nearby": buttons on their own row, full MAC visible, signal in dBm, bound button highlighted.
 
 ### 0.6.0 — 2026-12-20
-- Дві зони: у кожного датчика назва, ціль і максимум (стоп котла при перегріві).
-- Режим керування: за датчиком 1 / за датчиком 2 (другий підхоплює) / дві зони.
-- ESP сама слухає датчики Xiaomi pvvx (BTHome v2) по Bluetooth, прив'язка за MAC зі сторінки.
-- Джерело даних: тільки HA / HA + Bluetooth з пріоритетом / тільки Bluetooth.
-- Провідний DS18B20 на GPIO5 як резерв, коли обидва датчики замовкли (необов'язковий).
-- Вимикач «Опалення» і межа перегріву зупиняють котел одразу, без 5-хв затримки.
-- Власний регулятор замість climate.thermostat (картки термостата в HA більше немає).
-- `api: reboot_timeout: 0s` — не перезавантажується без HA.
+- Two zones: each sensor has a name, a target and a maximum (stops the boiler on overheat).
+- Control mode: by sensor 1 / by sensor 2 (the other takes over) / two zones.
+- The ESP listens to Xiaomi pvvx sensors (BTHome v2) over Bluetooth itself; binding by MAC from the page.
+- Data source: HA only / HA + Bluetooth with priority / Bluetooth only.
+- Optional wired DS18B20 on GPIO5 as a backup when both sensors are quiet.
+- The Heating switch and the overheat limit stop the boiler at once, without the 5-minute delay.
+- Own controller instead of `climate.thermostat` (no thermostat card in HA any more).
+- `api: reboot_timeout: 0s` — no reboots without HA.
 
 ### 0.5.0 — 2026-12-20
-- Перемикач «Логіка реле»: «Замкнуто = гріти» / «Замкнуто = стоп» (для Rinnai CN16 — стоп),
-  зберігається після вимкнення світла.
-- Сутність реле в HA перейменована на «Котел гріє».
+- "Relay logic" switch: "Closed = heat" / "Closed = stop" (stop for Rinnai CN16), survives power cuts.
+- The relay entity in HA renamed to "Котел гріє".
 
 ### 0.4.0 — 2026-12-20
-- Налаштовуваний діапазон ± навколо цілі (за замовчуванням 1 °C), на сторінці і в HA.
+- Adjustable ± range around the target (default 1 °C), on the page and in HA.
 
 ### 0.3.0 — 2026-12-20
-- Налаштування зберігаються у флеш кожні 5 с і переживають вимкнення світла.
-- Wi-Fi `output_power: 8.5dB` для C3 Super Mini.
-- Виправлено назву параметра `min_idle_time`.
+- Settings are saved to flash every 5 s and survive power cuts.
+- Wi-Fi `output_power: 8.5dB` for the C3 Super Mini.
+- Fixed the `min_idle_time` option name.
 
 ### 0.2.0 — 2026-12-20
-- Власна сторінка boiler.local (boiler-ui.js) замість стандартної ESPHome.
-- Налаштовуваний аварійний режим: вимкнути котел або гріти N хв кожні M хв, тайм-аут даних.
+- Own page at boiler.local (`boiler-ui.js`) instead of the stock ESPHome one.
+- Configurable fail-safe: turn the boiler off, or heat N minutes every M minutes; data timeout.
 
 ### 0.1.0 — 2026-12-20
-- Перша версія: ESP32-C3 + реле на GPIO4, температура з HA, термостат ESPHome,
-  аварійне вимкнення без даних, точка доступу Boiler Fallback Hotspot і improv_serial.
+- First version: ESP32-C3 + relay on GPIO4, temperature from HA, ESPHome thermostat, fail-safe off
+  without data, "Boiler Fallback Hotspot" access point and improv_serial.
 
-## Корпус
+## Case
 
-- **v3** (не друкувався): менший отвір під USB-C (4,4 мм заввишки), віконце під клеми вдвічі нижче.
-- **Кришка v2** (надрукована): зазор 0,15 мм і ребра тертя, сідає на корпус v2 і v3.
-- **v2** (надрукований): заокруглені кути й вушка, висота під шилд 20 мм + 1 мм зазору.
-- **v1**: перша, прямокутна. Тестова пластина для гнізд 1,1 мм — підійшла.
+- **v3** (not printed): smaller USB-C opening (4.4 mm high), terminal window half as tall.
+- **Lid v2** (printed): 0.15 mm clearance and friction ribs; fits case v2 and v3.
+- **v2** (printed): rounded corners and mounting ears, 20 mm height for the shield + 1 mm clearance.
+- **v1**: the first, rectangular one. Test plate for the 1.1 mm sockets fitted.
