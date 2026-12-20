@@ -100,6 +100,9 @@ class SetupPage : public AsyncWebHandler {
     char url_buf[AsyncWebServerRequest::URL_BUF_SIZE];
     StringRef url = request->url_to(url_buf);
     if (url == "/scan") {  // кнопка «Шукати ще раз»: новий пошук мереж на платі
+      // У режимі налаштування плата весь час пробує підключитись до «порожньої» мережі,
+      // а під час спроби ESP-IDF не дає шукати мережі — тому спершу обриваємо спробу.
+      esp_wifi_disconnect();
       wifi::global_wifi_component->start_scanning();
       request->send(200, "text/plain", "ok");
       return;
