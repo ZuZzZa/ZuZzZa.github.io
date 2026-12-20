@@ -1,28 +1,47 @@
-# teplyk.yaml — версія 0.18.1
+# teplyk.yaml — версія 0.19.0
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.18.1"
+  fw_version: "0.19.0"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
-  # Ім'я за замовчуванням: teplyk.local. Перейменування — у файлі свого
-  # пристрою (як boiler.yaml); там же можна ввімкнути хвіст з MAC.
+  # Ім'я за замовчуванням: у роутері teplyk-XXXXXX (хвіст з MAC), сторінка —
+  # http://teplyk.local, точка доступу для налаштування — Teplyk-XXXX.
+  # Перейменування — у файлі свого пристрою (як boiler.yaml).
   name: teplyk
   friendly_name: "Теплик"
-  mac_suffix: "false"
+  mac_suffix: "true"
+  # коротка адреса .local замість імені з хвостом ("" — не міняти)
+  mdns_name: "teplyk"
+  # назва точки доступу Teplyk-XXXX з кінцем MAC ("false" — як у wifi: ap: ssid)
+  ap_auto: "true"
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   name_add_mac_suffix: ${mac_suffix}
+  includes:
+    - teplyk_net.h
   # Версія видна в HA: Пристрої -> Котел -> Прошивка
   project:
     name: "igor.boiler-thermostat"
     version: "${fw_version}"
   on_boot:
-    priority: -100
+  # До старту Wi-Fi: назва точки доступу Teplyk-XXXX (кінець MAC)
+  - priority: 600
+    then:
+      - lambda: |-
+          if (!${ap_auto}) return;
+          uint8_t mac[6];
+          get_mac_address_raw(mac);
+          char ssid[24];
+          snprintf(ssid, sizeof(ssid), "Teplyk-%02X%02X", mac[4], mac[5]);
+          auto ap = wifi::global_wifi_component->get_ap();
+          ap.set_ssid(ssid);
+          wifi::global_wifi_component->set_ap(ap);
+  - priority: -100
     then:
       # Виставити реле згідно зі збереженою логікою (котел поки не гріє)
       - script.execute: apply_relay
@@ -96,6 +115,11 @@ update:
 wifi:
   # C3 Super Mini погано чіпляється на повній потужності
   output_power: 8.5dB
+  # у роутері ім'я з хвостом, а сторінка — за короткою адресою .local
+  on_connect:
+    - lambda: |-
+        std::string m = "${mdns_name}";
+        if (!m.empty()) mdns_hostname_set(m.c_str());
   ap:
     ssid: "Teplyk Setup"
     password: "teplyk12345"

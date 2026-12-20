@@ -10,6 +10,14 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.19.0 — 2026-12-20
+- Network names like Star Keeper: in the router the device shows as `teplyk-XXXXXX` (MAC suffix),
+  while the page stays at the short `http://teplyk.local`. The setup access point is `Teplyk-XXXX`
+  (end of the MAC), so neighbouring devices never look alike.
+- New file `teplyk_net.h` next to `teplyk.yaml` (needed for the short `.local` address).
+- Device files can turn this off: `mdns_name: ""`, `ap_auto: "false"` (my `boiler.yaml` keeps
+  `boiler.local` and its own access point name).
+
 ### 0.18.1 — 2026-12-20
 - Default device name is plain `teplyk.local` (no MAC suffix). A device file can still rename it
   or turn the suffix back on.

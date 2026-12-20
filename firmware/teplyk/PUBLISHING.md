@@ -52,7 +52,7 @@ entries of type `ota` / `full`, board `ESP32-C3`.
 
 ## How the binaries are built
 
-- Source: `teplyk.yaml` (shared firmware) + `boiler-ui.js` (web page, embedded
+- Source: `teplyk.yaml` (shared firmware) + `teplyk_net.h` + `boiler-ui.js` (web page, embedded
   via `web_server.js_include`). The generic file has no Wi-Fi or API secrets:
   a new device starts the "Teplyk Setup" access point and is reachable as teplyk.local.
 - `esphome compile teplyk.yaml`, then take from `.esphome/build/teplyk/`:
