@@ -11,31 +11,26 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 ## Firmware
 
 ### 0.25.0 — 2026-12-20
-- Own Wi-Fi setup page in Teplyk style while the `Teplyk-XXXX` access point is on: nearby networks sorted
-  by signal (duplicates merged, lock and signal bars), "Other network" for hidden ones, password, Connect,
-  then clear next steps. EN / UA switch, language from the phone. The stock ESPHome page stays at `/setup`.
-  Network list and saving still use ESPHome's own `/config.json` and `/wifisave`.
-- Faster Wi-Fi setup connect: the board goes straight to the channel and access point found in the scan
-  instead of scanning every channel again, and its own abort of the previous attempt no longer counts as
-  a failed try. Wi-Fi changes from the setup page now run in the main loop, not the web server task.
-- Wi-Fi setup checks the network before saving it: the board first tries to connect, and only a working
-  network is saved. A wrong password no longer overwrites the network that worked. The page shows what is
-  happening ("Connecting…", then "Connected" or the reason it failed: wrong password, network not visible or
-  5 GHz only, router timeout) with a "Try again" button. A wrong password is reported after the first
-  rejected attempt. Phones close the setup window when the Teplyk network goes away, so the "Connecting" screen
-  already says that a closed window means success.
-- BOOT button held 3 s: Wi-Fi setup mode. The board restarts straight into the `Teplyk-XXXX` access point
-  with the setup page for 10 minutes, blue LED blinking. Saved Wi-Fi is kept and used again if nothing new is
-  chosen; hold 3 s again to leave early. Holding 10 s still resets the page password.
-- Setup page: a spinner with "Looking for networks nearby, up to 30 seconds" while the board scans; the list
-  refreshes on its own, and if nothing is found there is a "Search again" button (plus a refresh icon next to a
-  found list). If the list is empty the page asks the board for a fresh Wi-Fi scan (new `/scan` address) instead of
-  waiting for an old one.
-- New diagnostic "Chip temperature" (ESP32-C3 internal sensor), also shown in Settings, Device health.
+- New Wi-Fi setup page in Teplyk style on the `Teplyk-XXXX` access point: nearby networks sorted by signal
+  (duplicates merged, lock and signal bars), "Other network" for hidden ones, EN / UA switch. While the board
+  scans there is a spinner; if nothing is found, a "Search again" button starts a fresh scan. The stock
+  ESPHome page stays at `/setup`.
+- The board checks a network before saving it: it connects first and saves only a network that works, so a
+  wrong password no longer replaces the one that worked. The page shows "Connecting…" and, on failure, the
+  reason (wrong password, network not visible or 5 GHz only, router timeout) with "Try again". Phones close
+  the setup window when the Teplyk network goes away, which means it connected.
+- Faster connect from the setup page: the board goes straight to the channel and access point found in the
+  scan instead of scanning every channel again.
+- BOOT button held 3 s: Wi-Fi setup mode. The board restarts straight into the `Teplyk-XXXX` access point for
+  10 minutes, blue LED blinking. Saved Wi-Fi is kept and used again if nothing new is chosen; hold 3 s again
+  to leave early. Holding 10 s still resets the page password.
 - Page login uses digest authentication, so the password is no longer sent in an easily reversible form.
-- "Later" on the default-password banner now hides it (it did nothing before).
-- Page script renamed from `boiler-ui.js` to `teplyk-ui.js`. Put the new file next to `teplyk.yaml`.
+  The browser may ask to log in once more after the update.
+- New diagnostic "Chip temperature", also shown in Settings, Device health.
+- "Later" on the default-password banner now hides it.
 - Page title is now "Teplyk" instead of "Boiler".
+- Page script renamed from `boiler-ui.js` to `teplyk-ui.js` (for ESPHome Builder users: put the new file next
+  to `teplyk.yaml`).
 
 ### 0.24.2 — 2026-12-20
 - The Updates card is hidden when the device has no hub update check. A self-built device file
