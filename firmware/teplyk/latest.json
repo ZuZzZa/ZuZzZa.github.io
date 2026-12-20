@@ -1,12 +1,12 @@
 {
-  "version": "0.24.0",
+  "version": "0.24.1",
   "date": "2026-12-20",
-  "ota": "firmware/teplyk/v0.24.0/teplyk_v0.24.0_esp32c3.ota.bin",
-  "ota_sha256": "1f911a94cc66e598357a50fa3450eaca39a5ea8997b8424db45f2de4d871b57d",
-  "ota_md5": "5fbaa47afaf4350bde04893ef09d0176",
-  "full": "firmware/teplyk/v0.24.0/teplyk_v0.24.0_esp32c3_full.bin",
+  "ota": "firmware/teplyk/v0.24.1/teplyk_v0.24.1_esp32c3.ota.bin",
+  "ota_sha256": "fe980ee3df3729ff332d6302f98286e5889f27eec34944f946f8b4f16efaca28",
+  "ota_md5": "e8087fb0ab84f0f6d1d6840a8fa49491",
+  "full": "firmware/teplyk/v0.24.1/teplyk_v0.24.1_esp32c3_full.bin",
   "notes": [
-    "Stability diagnostics: \"Restarts today\", \"Restarts total\" (kept in flash), \"Last restart reason\", \"Free memory\" and \"Largest free block\". A \"Device health\" card in Settings shows them with uptime and Wi-Fi signal.",
-    "Home Assistant blueprint `ha/teplyk_health.yaml`: notifies when the device restarts (with the reason), goes offline for N minutes, or comes back."
+    "Fix: the History legend showed \"Zone 1 / Zone 2\" instead of the zone names until the next data update.",
+    "Note for 0.23.0: renaming entities also reset the settings ESPHome stores per entity (bound sensors, mode, schedule, night targets, etc.) to their defaults. Entity names must not change again."
   ]
 }

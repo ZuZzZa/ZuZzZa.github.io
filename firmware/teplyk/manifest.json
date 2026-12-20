@@ -1,13 +1,13 @@
 {
   "name": "Teplyk",
-  "version": "0.24.0",
+  "version": "0.24.1",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "v0.24.0/teplyk_v0.24.0_esp32c3.ota.bin",
-        "md5": "5fbaa47afaf4350bde04893ef09d0176",
-        "summary": "Stability diagnostics: \"Restarts today\", \"Restarts total\" (kept in flash), \"Last restart reason\", \"Free memory\" and \"Largest free block\".",
+        "path": "v0.24.1/teplyk_v0.24.1_esp32c3.ota.bin",
+        "md5": "e8087fb0ab84f0f6d1d6840a8fa49491",
+        "summary": "Fix: the History legend showed \"Zone 1 / Zone 2\" instead of the zone names until the next data update.",
         "release_url": "https://igorg.dev/#/firmware"
       }
     }
