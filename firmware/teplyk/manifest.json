@@ -1,13 +1,13 @@
 {
   "name": "Teplyk",
-  "version": "0.22.0",
+  "version": "0.24.0",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "v0.22.0/teplyk_v0.22.0_esp32c3.ota.bin",
-        "md5": "bd0b88c5bb82e9583c71b3952c0b62a1",
-        "summary": "Airing detection without window sensors: if a zone gets colder by 1.0 °C or more within 5 minutes, the zone pauses for 20 minutes and only keeps the Away minimum.",
+        "path": "v0.24.0/teplyk_v0.24.0_esp32c3.ota.bin",
+        "md5": "5fbaa47afaf4350bde04893ef09d0176",
+        "summary": "Stability diagnostics: \"Restarts today\", \"Restarts total\" (kept in flash), \"Last restart reason\", \"Free memory\" and \"Largest free block\".",
         "release_url": "https://igorg.dev/#/firmware"
       }
     }
