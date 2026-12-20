@@ -10,6 +10,11 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.23.0 — 2026-12-20
+- All entity names are in English (e.g. "Zone 1 temperature", "Heating", "Control mode"), and the
+  default device name is "Teplyk". Home Assistant creates new entities with English IDs; the old
+  Ukrainian ones turn unavailable and can be deleted. Select options and the page itself are unchanged.
+
 ### 0.22.0 — 2026-12-20
 - Airing detection without window sensors: if a zone gets colder by 1.0 °C or more within 5 minutes,
   the zone pauses for 20 minutes and only keeps the Away minimum. It ends early once the temperature
