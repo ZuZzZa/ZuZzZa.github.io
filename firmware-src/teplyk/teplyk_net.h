@@ -11,6 +11,7 @@
 #include "mdns.h"
 #include "esp_attr.h"
 #include "driver/gpio.h"
+#include "esp_wifi.h"
 #include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
@@ -99,11 +100,6 @@ static const uint32_t SETUP_MAGIC = 0x7E91A5C3;
 static bool setup_mode = false;
 static const gpio_num_t LED_PIN = GPIO_NUM_8;  // синій світлодіод ESP32-C3 Super Mini (горить на 0)
 
-// Доступ до захищеного wifi_disconnect_() штатного компонента Wi-Fi.
-struct WifiPeek : wifi::WiFiComponent {
-  static void disconnect(wifi::WiFiComponent *w) { (w->*(&WifiPeek::wifi_disconnect_))(); }
-};
-
 // Натиснули BOOT на 3 с: увійти (або вийти) з режиму налаштування через перезапуск.
 inline void request_setup_mode() {
   setup_req = setup_mode ? 0 : SETUP_MAGIC;
@@ -126,7 +122,7 @@ inline void begin_setup_mode_if_requested() {
   none.set_password("teplyk-none-0000");
   w->add_sta(none);
   w->set_ap_timeout(1000);
-  WifiPeek::disconnect(w);
+  esp_wifi_disconnect();  // обірвати спробу підключення до справжньої мережі
   w->start_scanning();
   gpio_reset_pin(LED_PIN);
   gpio_set_direction(LED_PIN, GPIO_MODE_OUTPUT);
