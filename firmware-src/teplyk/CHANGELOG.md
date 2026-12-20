@@ -18,7 +18,9 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 - Wi-Fi setup checks the network before saving it: the board first tries to connect, and only a working
   network is saved. A wrong password no longer overwrites the network that worked. The page shows what is
   happening ("Connecting…", then "Connected" or the reason it failed: wrong password, network not visible or
-  5 GHz only, router timeout) with a "Try again" button.
+  5 GHz only, router timeout) with a "Try again" button. A wrong password is reported after the first
+  rejected attempt. Phones close the setup window when the Teplyk network goes away, so the "Connecting" screen
+  already says that a closed window means success.
 - BOOT button held 3 s: Wi-Fi setup mode. The board restarts straight into the `Teplyk-XXXX` access point
   with the setup page for 10 minutes, blue LED blinking. Saved Wi-Fi is kept and used again if nothing new is
   chosen; hold 3 s again to leave early. Holding 10 s still resets the page password.
