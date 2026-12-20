@@ -20,7 +20,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
   chosen; hold 3 s again to leave early. Holding 10 s still resets the page password.
 - "Later" on the default-password banner now hides it (it did nothing before).
 - Page script renamed from `boiler-ui.js` to `teplyk-ui.js`. Put the new file next to `teplyk.yaml`.
-- Page title is now "Teplyk" ("Теплик" in Ukrainian) instead of "Boiler".
+- Page title is now "Teplyk" instead of "Boiler".
 
 ### 0.24.2 — 2026-12-20
 - The Updates card is hidden when the device has no hub update check. A self-built device file
