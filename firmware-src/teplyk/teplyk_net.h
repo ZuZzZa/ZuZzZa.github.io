@@ -41,6 +41,11 @@ button.go{width:100%;padding:13px;border:0;border-radius:12px;background:var(--h
 button.go:disabled{opacity:.5}.lang{border:0;border-radius:12px;background:var(--btn);color:var(--fg);font:inherit;font-size:13px;font-weight:600;padding:8px 12px;cursor:pointer}
 .hint{color:var(--mute);font-size:13px;margin-top:10px}.link{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;padding:8px 0;cursor:pointer}
 .row{display:flex;justify-content:space-between;align-items:center}
+.scan{display:flex;gap:12px;align-items:center;padding:10px 4px}
+.spin{flex:none;width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--heat);animation:sp 0.9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#rf.busy{animation:sp 0.9s linear infinite;pointer-events:none;opacity:.6}
+.again{width:100%;padding:12px;border:0;border-radius:12px;background:var(--btn);color:var(--fg);font:inherit;font-weight:600;cursor:pointer}
 .done{text-align:center;padding:26px 18px}.done .big{font-size:40px}.hide{display:none}
 </style></head><body><main>
 <h1><span>Teplyk</span><button class="lang" id="lg"></button></h1>
@@ -55,19 +60,20 @@ button.go:disabled{opacity:.5}.lang{border:0;border-radius:12px;background:var(-
 <div id="ok" class="card done hide"><div class="big">✓</div><div class="t" id="okT"></div><div class="hint" id="okH"></div></div>
 </main><script>
 var L=(navigator.language||"").toLowerCase().indexOf("uk")==0?"uk":"en";try{L=localStorage.getItem("lang")||L}catch(e){}
-var T={uk:{sub:"Підключіть Теплик до домашнього Wi-Fi",nets:"Мережі поруч",rf:"Оновити список",scan:"Шукаю мережі…",none:"Мереж не знайдено. Оновіть сторінку.",other:"Інша мережа (ввести назву)",ssid:"Назва мережі",pass:"Пароль Wi-Fi",save:"Підключити",pick:"Виберіть мережу",open:"відкрита",okT:"Підключаюсь до «%s»…",okH:"За хвилину ця мережа Teplyk зникне. Поверніть телефон у домашній Wi-Fi і відкрийте http://teplyk.local. Якщо Teplyk знову з’явився — пароль був неправильний, спробуйте ще раз.",std:"Стандартна сторінка налаштування",lang:"EN"},
-en:{sub:"Connect Teplyk to your home Wi-Fi",nets:"Networks nearby",rf:"Refresh list",scan:"Looking for networks…",none:"No networks found. Reload the page.",other:"Other network (type the name)",ssid:"Network name",pass:"Wi-Fi password",save:"Connect",pick:"Choose a network",open:"open",okT:"Connecting to “%s”…",okH:"In a minute this Teplyk network disappears. Switch your phone back to home Wi-Fi and open http://teplyk.local. If Teplyk shows up again, the password was wrong — try again.",std:"Standard setup page",lang:"UA"}};
+var T={uk:{sub:"Підключіть Теплик до домашнього Wi-Fi",nets:"Мережі поруч",rf:"Оновити список",scan:"Шукаю мережі поруч…",scanH:"Це займає до 30 секунд, зачекайте.",again:"Шукати ще раз",none:"Мереж не знайдено. Перевірте, що роутер увімкнений і поруч, і шукайте ще раз.",other:"Інша мережа (ввести назву)",ssid:"Назва мережі",pass:"Пароль Wi-Fi",save:"Підключити",pick:"Виберіть мережу",open:"відкрита",okT:"Підключаюсь до «%s»…",okH:"За хвилину ця мережа Teplyk зникне. Поверніть телефон у домашній Wi-Fi і відкрийте http://teplyk.local. Якщо Teplyk знову з’явився — пароль був неправильний, спробуйте ще раз.",std:"Стандартна сторінка налаштування",lang:"EN"},
+en:{sub:"Connect Teplyk to your home Wi-Fi",nets:"Networks nearby",rf:"Refresh list",scan:"Looking for networks nearby…",scanH:"This takes up to 30 seconds, please wait.",again:"Search again",none:"No networks found. Make sure the router is on and nearby, then search again.",other:"Other network (type the name)",ssid:"Network name",pass:"Wi-Fi password",save:"Connect",pick:"Choose a network",open:"open",okT:"Connecting to “%s”…",okH:"In a minute this Teplyk network disappears. Switch your phone back to home Wi-Fi and open http://teplyk.local. If Teplyk shows up again, the password was wrong — try again.",std:"Standard setup page",lang:"UA"}};
 var sel="",$=function(i){return document.getElementById(i)},nets=[];
 function tx(){var t=T[L];document.documentElement.lang=L;$("sub").textContent=t.sub;$("tNets").textContent=t.nets;$("other").textContent=t.other;$("ssid").placeholder=t.ssid;$("tPass").textContent=t.pass;$("save").textContent=t.save;$("std").textContent=t.std;$("lg").textContent=t.lang;$("rf").title=t.rf;$("rf").setAttribute("aria-label",t.rf);draw()}
 function bars(r){var n=r>-55?4:r>-65?3:r>-75?2:1,s='<span class="bars">';for(var i=1;i<=4;i++)s+='<i class="'+(i<=n?"f":"")+'" style="height:'+(i*3+2)+'px"></i>';return s+"</span>"}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function draw(){var t=T[L],h="";if(nets===null)h='<div class="hint">'+t.scan+"</div>";else if(!nets.length)h='<div class="hint">'+t.none+"</div>";
+function draw(){var t=T[L],h="";$("rf").classList.toggle("busy",nets===null);if(nets===null)h='<div class="scan"><span class="spin"></span><div><div>'+t.scan+'</div><div class="hint" style="margin:2px 0 0">'+t.scanH+"</div></div></div>";
+else if(!nets.length)h='<div class="hint" style="margin:4px 0 10px">'+t.none+'</div><button class="again" onclick="refresh()">↻ '+t.again+"</button>";
 else nets.forEach(function(n,i){h+='<button class="net'+(n.ssid===sel?" sel":"")+'" data-i="'+i+'"><span class="n">'+esc(n.ssid)+"</span>"+(n.lock?"🔒":'<span class="l">'+t.open+"</span>")+bars(n.rssi)+"</button>"});
 $("nets").innerHTML=h;Array.prototype.forEach.call(document.querySelectorAll(".net"),function(b){b.onclick=function(){sel=nets[+b.dataset.i].ssid;$("ssid").classList.add("hide");$("ssid").value="";draw();$("psk").focus()}})}
 var tries=0,tm=0,gen=0;
 function load(g){if(g!==undefined&&g!==gen)return;g=gen;clearTimeout(tm);fetch("/config.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m={};(j.aps||[]).forEach(function(a){if(a.ssid&&(!m[a.ssid]||m[a.ssid].rssi<a.rssi))m[a.ssid]=a});
 var l=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.rssi-a.rssi});tries++;
-if(g!==gen)return;if(l.length||tries>20){nets=l;draw()}else if(nets===null)draw();tm=setTimeout(function(){load(g)},l.length?15000:3000)}).catch(function(){tries++;tm=setTimeout(function(){load(g)},3000)})}
+if(g!==gen)return;if(l.length||tries>12){nets=l;draw()}else if(nets===null)draw();tm=setTimeout(function(){load(g)},l.length?15000:3000)}).catch(function(){tries++;tm=setTimeout(function(){load(g)},3000)})}
 function refresh(){gen++;tries=0;nets=null;draw();load()}
 $("lg").onclick=function(){L=L=="uk"?"en":"uk";try{localStorage.setItem("lang",L)}catch(e){}tx()};
 $("other").onclick=function(){sel="";$("ssid").classList.remove("hide");$("ssid").focus();draw()};
