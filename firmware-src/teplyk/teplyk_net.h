@@ -4,8 +4,17 @@
 //    Поки працює точка доступу Teplyk-XXXX, на всі сторінки віддаємо свою;
 //    /config.json і /wifisave лишаються штатними (список мереж і збереження),
 //    стандартна сторінка ESPHome доступна на /setup як запасна.
+// 3) Режим налаштування за кнопкою BOOT (утримати 3 с): перезапуск і одразу
+//    точка доступу Teplyk-XXXX, збережений Wi-Fi не стирається. Якщо за 10 хв
+//    нічого не вибрали — перезапуск і повернення у свою мережу.
 #pragma once
 #include "mdns.h"
+#include "esp_attr.h"
+#include "driver/gpio.h"
+#include "esphome/core/application.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/log.h"
+#include "esphome/components/wifi/wifi_component.h"
 #include "esphome/components/web_server_base/web_server_base.h"
 #include "esphome/components/captive_portal/captive_portal.h"
 
@@ -82,6 +91,66 @@ class SetupPage : public AsyncWebHandler {
     request->send(resp);
   }
 };
+
+// ---- Режим налаштування за кнопкою BOOT ----
+// Прапорець переживає програмний перезапуск (RTC-пам'ять), але не вимкнення живлення.
+static RTC_NOINIT_ATTR uint32_t setup_req;
+static const uint32_t SETUP_MAGIC = 0x7E91A5C3;
+static bool setup_mode = false;
+static const gpio_num_t LED_PIN = GPIO_NUM_8;  // синій світлодіод ESP32-C3 Super Mini (горить на 0)
+
+// Доступ до захищеного wifi_disconnect_() штатного компонента Wi-Fi.
+struct WifiPeek : wifi::WiFiComponent {
+  static void disconnect(wifi::WiFiComponent *w) { (w->*(&WifiPeek::wifi_disconnect_))(); }
+};
+
+// Натиснули BOOT на 3 с: увійти (або вийти) з режиму налаштування через перезапуск.
+inline void request_setup_mode() {
+  setup_req = setup_mode ? 0 : SETUP_MAGIC;
+  ESP_LOGW("setup", setup_mode ? "Вихід з режиму налаштування" : "Режим налаштування Wi-Fi: перезапуск");
+  App.safe_reboot();
+}
+
+// Викликати одразу після старту Wi-Fi (on_boot priority 200).
+// Справжня мережа підміняється на неіснуючу лише в пам'яті: пристрій не може
+// підключитись, і ESPHome за 1 с сам піднімає точку доступу зі сторінкою.
+// Збережені налаштування Wi-Fi не чіпаємо; /wifisave замінить їх як завжди.
+inline void begin_setup_mode_if_requested() {
+  if (setup_req != SETUP_MAGIC) { setup_req = 0; return; }
+  setup_req = 0;
+  setup_mode = true;
+  auto *w = wifi::global_wifi_component;
+  w->clear_sta();
+  wifi::WiFiAP none;
+  none.set_ssid("teplyk-setup-mode");  // такої мережі немає
+  none.set_password("teplyk-none-0000");
+  w->add_sta(none);
+  w->set_ap_timeout(1000);
+  WifiPeek::disconnect(w);
+  w->start_scanning();
+  gpio_reset_pin(LED_PIN);
+  gpio_set_direction(LED_PIN, GPIO_MODE_OUTPUT);
+  ESP_LOGW("setup", "Режим налаштування Wi-Fi: точка доступу на 10 хв");
+}
+
+// Кожні 0.5 с: блимаємо світлодіодом; вихід з режиму після підключення
+// або через 10 хв без нових налаштувань.
+inline void setup_mode_tick() {
+  if (!setup_mode) return;
+  static bool led = false;
+  if (wifi::global_wifi_component->is_connected()) {  // зберегли нову мережу і підключились
+    setup_mode = false;
+    gpio_set_level(LED_PIN, 1);
+    ESP_LOGI("setup", "Wi-Fi налаштовано, режим налаштування завершено");
+    return;
+  }
+  led = !led;
+  gpio_set_level(LED_PIN, led ? 0 : 1);
+  if (millis() > 10UL * 60UL * 1000UL) {
+    ESP_LOGW("setup", "10 хв без налаштувань — повертаюсь у свою мережу");
+    App.safe_reboot();
+  }
+}
 
 inline void install_setup_page() {
   static SetupPage page;

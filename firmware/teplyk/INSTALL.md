@@ -41,6 +41,10 @@ If the home Wi-Fi is gone for 5 minutes, the `Teplyk-XXXX` network comes back on
 - Log in with **`admin`** / **`teplyk-setup`**.
 - A banner asks you to change the default password: Settings (gear icon) → **Page login**.
   Forgot it later? Hold the BOOT button on the running board for 10 seconds to go back to `teplyk-setup`.
+
+Changing Wi-Fi later: hold BOOT for 3 seconds. The board restarts with the `Teplyk-XXXX` network for 10 minutes
+(the blue LED blinks) and the same setup page. Your saved Wi-Fi stays until you pick a new one; if nothing
+is chosen, it goes back to it. Hold BOOT for 3 seconds again to leave early.
 - The language switch (EN / UA) is at the top of the page.
 
 ## 4. Sensors

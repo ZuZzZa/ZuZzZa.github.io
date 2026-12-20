@@ -15,6 +15,10 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
   by signal (duplicates merged, lock and signal bars), "Other network" for hidden ones, password, Connect,
   then clear next steps. EN / UA switch, language from the phone. The stock ESPHome page stays at `/setup`.
   Network list and saving still use ESPHome's own `/config.json` and `/wifisave`.
+- BOOT button held 3 s: Wi-Fi setup mode. The board restarts straight into the `Teplyk-XXXX` access point
+  with the setup page for 10 minutes, blue LED blinking. Saved Wi-Fi is kept and used again if nothing new is
+  chosen; hold 3 s again to leave early. Holding 10 s still resets the page password.
+- "Later" on the default-password banner now hides it (it did nothing before).
 - Page script renamed from `boiler-ui.js` to `teplyk-ui.js`. Put the new file next to `teplyk.yaml`.
 - Page title is now "Teplyk" ("Теплик" in Ukrainian) instead of "Boiler".
 

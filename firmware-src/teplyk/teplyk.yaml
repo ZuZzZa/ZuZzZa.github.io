@@ -46,6 +46,10 @@ esphome:
           auto ap = wifi::global_wifi_component->get_ap();
           ap.set_ssid(ssid);
           wifi::global_wifi_component->set_ap(ap);
+  # Одразу після старту Wi-Fi: режим налаштування, якщо його попросили кнопкою BOOT
+  - priority: 200
+    then:
+      - lambda: 'teplyk::begin_setup_mode_if_requested();'
   - priority: -100
     then:
       # Лічильник запусків
@@ -653,7 +657,9 @@ binary_sensor:
     entity_category: diagnostic
     lambda: 'return id(pw_custom)[0] == 0 && std::string("${web_password}") == "teplyk-setup";'
 
-  # Кнопка BOOT на платі: утримати 10 с — скинути пароль сторінки до заводського
+  # Кнопка BOOT на платі:
+  #   утримати 3 с  — режим налаштування Wi-Fi (точка Teplyk-XXXX на 10 хв; ще раз 3 с — вийти)
+  #   утримати 10 с — скинути пароль сторінки до заводського
   - platform: gpio
     id: boot_btn
     internal: true
@@ -663,7 +669,11 @@ binary_sensor:
       mode: INPUT_PULLUP
       ignore_strapping_warning: true
     on_click:
-      min_length: 10s
+    - min_length: 3s
+      max_length: 7s
+      then:
+        - lambda: 'teplyk::request_setup_mode();'
+    - min_length: 10s
       max_length: 60s
       then:
         - lambda: |-
@@ -1310,6 +1320,10 @@ number:
 #  6. Жоден датчик не на зв'язку -> аварійний режим.
 # ---------------------------------------------------------------
 interval:
+  # Режим налаштування Wi-Fi: блимання світлодіодом і вихід з режиму
+  - interval: 500ms
+    then:
+      - lambda: 'teplyk::setup_mode_tick();'
   - interval: 5s
     then:
       - lambda: |-

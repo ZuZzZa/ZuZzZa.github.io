@@ -343,6 +343,7 @@
       border-radius:12px;font-size:13px;color:#2a7fb8;background:color-mix(in srgb,#3b82c4 14%,var(--card))}
     .vent button{padding:6px 10px;font-size:12px;flex:none}
     .vent.hide{display:none}
+    .pwwarn.hide{display:none}
     .pwwarn{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;
       padding:12px 14px;margin:0 0 14px;border-radius:14px;font-size:13px;
       background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
