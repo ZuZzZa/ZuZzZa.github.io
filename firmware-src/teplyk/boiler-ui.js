@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.21.1 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.21.2 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -325,6 +325,7 @@
       background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
     .pwwarn b{color:var(--warn);display:block;margin-bottom:2px;font-size:14px}
     .pwwarn button{flex:none;padding:8px 12px;font-size:13px}
+    .langb{height:38px;min-width:42px;padding:0 10px;border-radius:12px;font-size:13px;font-weight:600;letter-spacing:.5px}
     .gear{width:38px;height:38px;padding:0;border-radius:12px;display:grid;place-items:center;background:var(--btn)}
     .gear svg{width:20px;height:20px;stroke:var(--fg);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
     main[data-tab=set] .sub{display:none}
@@ -370,6 +371,7 @@
   document.body.innerHTML = `
   <main>
     <h1><span id="ttl">Котел</span><span class="hdr"><span class="dot" id="conn" title="Зв'язок з пристроєм"></span>
+      <button class="langb" id="langBtn"></button>
       <button class="gear" id="gear" aria-label="Налаштування"></button></span></h1>
     <div class="sub" id="statusText">…</div>
     <div class="pwwarn hide" id="pwWarn">
@@ -436,11 +438,6 @@
       <svg class="chart" id="hchart"></svg>
       <div class="legend" id="hleg"></div>
       <div class="hint" id="hinfo">Натисніть на стовпчик, щоб побачити деталі.</div>
-    </section>
-
-    <section class="card ps">
-      <div class="row"><div class="title">Мова</div></div>
-      <div class="seg" id="langSeg"><button data-l="uk">Українська</button><button data-l="en">English</button></div>
     </section>
 
     <details class="card ps" data-fold="sensors">
@@ -559,14 +556,13 @@
     const v = !on("switch", N.btProxy);
     if (confirm(tr(`${v ? "Увімкнути" : "Вимкнути"} Bluetooth-проксі? Пристрій перезапуститься на кілька секунд.`))) setSwitch(N.btProxy, v);
   };
-  $("langSeg").querySelectorAll("button").forEach((b) => {
-    b.classList.toggle("sel", b.dataset.l === lang);
-    b.onclick = () => {
-      if (b.dataset.l === lang) return;
-      try { localStorage.setItem("lang", b.dataset.l); } catch (e) {}
-      location.reload();
-    };
-  });
+  // перемикач мови вгорі: показує мову, на яку перемкне
+  $("langBtn").textContent = lang === "en" ? "UA" : "EN";
+  $("langBtn").title = lang === "en" ? "Українська" : "English";
+  $("langBtn").onclick = () => {
+    try { localStorage.setItem("lang", lang === "en" ? "uk" : "en"); } catch (e) {}
+    location.reload();
+  };
   $("pwGo").onclick = () => {
     const a = $("pw1").value, b = $("pw2").value;
     const bad = a.length < 8 || a.length > 32 ? "Пароль має бути від 8 до 32 символів."

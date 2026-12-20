@@ -10,6 +10,10 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.21.2 — 2026-12-20
+- Language switch moved to the page header, next to the settings button ("EN" / "UA"), so someone
+  who does not read the current language can find it at once. The Language card in Settings is gone.
+
 ### 0.21.1 — 2026-12-20
 - Build fix: `ap_timeout` moved under `wifi: ap:` ("[ap_timeout] is an invalid option for [wifi]").
 
