@@ -63,14 +63,16 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function draw(){var t=T[L],h="";if(nets===null)h='<div class="hint">'+t.scan+"</div>";else if(!nets.length)h='<div class="hint">'+t.none+"</div>";
 else nets.forEach(function(n,i){h+='<button class="net'+(n.ssid===sel?" sel":"")+'" data-i="'+i+'"><span class="n">'+esc(n.ssid)+"</span>"+(n.lock?"🔒":'<span class="l">'+t.open+"</span>")+bars(n.rssi)+"</button>"});
 $("nets").innerHTML=h;Array.prototype.forEach.call(document.querySelectorAll(".net"),function(b){b.onclick=function(){sel=nets[+b.dataset.i].ssid;$("ssid").classList.add("hide");$("ssid").value="";draw();$("psk").focus()}})}
-function load(){nets=null;draw();fetch("/config.json").then(function(r){return r.json()}).then(function(j){var m={};(j.aps||[]).forEach(function(a){if(a.ssid&&(!m[a.ssid]||m[a.ssid].rssi<a.rssi))m[a.ssid]=a});
-nets=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.rssi-a.rssi});draw()}).catch(function(){nets=[];draw()})}
+var tries=0;
+function load(){fetch("/config.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){var m={};(j.aps||[]).forEach(function(a){if(a.ssid&&(!m[a.ssid]||m[a.ssid].rssi<a.rssi))m[a.ssid]=a});
+var l=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.rssi-a.rssi});tries++;
+if(l.length||tries>20){nets=l;draw()}else if(nets===null)draw();setTimeout(load,l.length?15000:3000)}).catch(function(){tries++;setTimeout(load,3000)})}
 $("lg").onclick=function(){L=L=="uk"?"en":"uk";try{localStorage.setItem("lang",L)}catch(e){}tx()};
 $("other").onclick=function(){sel="";$("ssid").classList.remove("hide");$("ssid").focus();draw()};
 $("save").onclick=function(){var s=$("ssid").classList.contains("hide")?sel:$("ssid").value.trim();if(!s){$("hint").textContent=T[L].pick;return}
 $("save").disabled=true;fetch("/wifisave?ssid="+encodeURIComponent(s)+"&psk="+encodeURIComponent($("psk").value)).catch(function(){}).then(function(){
 $("form").classList.add("hide");$("ok").classList.remove("hide");$("okT").textContent=T[L].okT.replace("%s",s);$("okH").textContent=T[L].okH})};
-tx();load();
+nets=null;tx();load();
 </script></body></html>)HTML";
 
 // Віддає нашу сторінку замість стандартної, поки працює точка доступу.
@@ -122,6 +124,7 @@ inline void begin_setup_mode_if_requested() {
   none.set_password("teplyk-none-0000");
   w->add_sta(none);
   w->set_ap_timeout(1000);
+  w->set_keep_scan_results(true);  // список мереж для сторінки налаштування
   esp_wifi_disconnect();  // обірвати спробу підключення до справжньої мережі
   w->start_scanning();
   gpio_reset_pin(LED_PIN);
