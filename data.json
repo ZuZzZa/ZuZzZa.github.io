@@ -929,7 +929,33 @@
         "Wemos relay shield",
         "Xiaomi LYWSD03MMC"
       ],
-      "releases": []
+      "releases": [
+        {
+          "version": "0.15.3",
+          "date": "2026-12-20",
+          "latest": true,
+          "notes": [
+            "First public release of Teplyk: two zones, Bluetooth and Home Assistant sensors, schedule and modes, 30-day heating history, manual or internet time, OTA updates from this site.",
+            "Flash the full image over USB for a new device, then connect to the \"Teplyk Setup\" Wi-Fi to join your network."
+          ],
+          "files": [
+            {
+              "board": "ESP32-C3",
+              "type": "ota",
+              "name": "teplyk_v0.15.3_esp32c3.ota.bin",
+              "size": "1.5 MB",
+              "path": "firmware/teplyk/v0.15.3/teplyk_v0.15.3_esp32c3.ota.bin"
+            },
+            {
+              "board": "ESP32-C3",
+              "type": "full",
+              "name": "teplyk_v0.15.3_esp32c3_full.bin",
+              "size": "1.5 MB",
+              "path": "firmware/teplyk/v0.15.3/teplyk_v0.15.3_esp32c3_full.bin"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

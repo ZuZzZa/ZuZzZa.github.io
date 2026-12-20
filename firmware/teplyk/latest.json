@@ -1,0 +1,12 @@
+{
+  "version": "0.15.3",
+  "date": "2026-12-20",
+  "ota": "firmware/teplyk/v0.15.3/teplyk_v0.15.3_esp32c3.ota.bin",
+  "ota_sha256": "fa53f38a56b56bc967ac196c14e8e36bc3fa73b37aac4f484e17aaf1b8361ac5",
+  "ota_md5": "f3f59a8deac4be2a5856deee164225bc",
+  "full": "firmware/teplyk/v0.15.3/teplyk_v0.15.3_esp32c3_full.bin",
+  "notes": [
+    "First public release of Teplyk: two zones, Bluetooth and Home Assistant sensors, schedule and modes, 30-day heating history, manual or internet time, OTA updates from this site.",
+    "Flash the full image over USB for a new device, then connect to the \"Teplyk Setup\" Wi-Fi to join your network."
+  ]
+}

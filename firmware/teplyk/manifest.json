@@ -1,0 +1,15 @@
+{
+  "name": "Teplyk",
+  "version": "0.15.3",
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "ota": {
+        "path": "v0.15.3/teplyk_v0.15.3_esp32c3.ota.bin",
+        "md5": "f3f59a8deac4be2a5856deee164225bc",
+        "summary": "First public release of Teplyk",
+        "release_url": "https://igorg.dev/#/firmware"
+      }
+    }
+  ]
+}
