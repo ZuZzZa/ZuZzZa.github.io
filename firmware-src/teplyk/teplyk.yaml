@@ -169,6 +169,7 @@ web_server:
   # Вхід на сторінку (як у Star Keeper). Свій пароль — у файлі пристрою
   # (substitutions: web_password). Змінити зі сторінки поки не можна.
   auth:
+    type: digest           # пароль не йде мережею відкритим текстом
     username: ${web_user}
     password: ${web_password}
 
