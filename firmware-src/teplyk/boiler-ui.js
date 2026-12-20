@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.17.0 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.18.0 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -65,7 +65,7 @@
   const post = (p) => fetch(p, { method: "POST" }).catch(() => {});
   const num = (v) => { const n = typeof v === "number" ? v : parseFloat(v); return Number.isFinite(n) ? n : null; };
   const on = (d, n) => { const e = get(d, n); return typeof e.value === "boolean" ? e.value : String(e.state || "").toUpperCase() === "ON"; };
-  const deg = (v) => v == null ? "—" : v.toFixed(1).replace(".", ",") + "°";
+  const deg = (v) => v == null ? "—" : (document.documentElement.lang === "en" ? v.toFixed(1) : v.toFixed(1).replace(".", ",")) + "°";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   const setSelect = (n, opt) => post(`/select/${enc(n)}/set?option=${enc(opt)}`);
@@ -73,8 +73,148 @@
   const setText = (n, v) => post(`/text/${enc(n)}/set?value=${enc(v)}`);
   const setSwitch = (n, v) => post(`/switch/${enc(n)}/${v ? "turn_on" : "turn_off"}`);
 
+  // ---------- мова / language ----------
+  // За замовчуванням — мова браузера (українська для uk*, інакше англійська).
+  // Вибір зберігається в цьому браузері (localStorage).
+  let lang = null;
+  try { lang = localStorage.getItem("lang"); } catch (e) {}
+  if (lang !== "uk" && lang !== "en")
+    lang = (navigator.languages || [navigator.language || ""]).some((l) => /^uk/i.test(l)) ? "uk" : "en";
+  document.documentElement.lang = lang;
+  const EN = {
+    "Котел": "Boiler", "Налаштування": "Settings", "Закрити налаштування": "Close settings",
+    "Зв'язок з пристроєм": "Connection to the device",
+    "Опалення": "Heating", "Котел сам тримає температуру": "The boiler keeps the temperature itself",
+    "Котел не гріє взагалі": "The boiler does not heat at all",
+    "Зупинено: перегрів": "Stopped: overheat", "Одна із зон тепліша за свій максимум": "A zone is warmer than its maximum",
+    "Аварійно гріє": "Fail-safe heating", "Аварійний режим": "Fail-safe mode", "Немає даних жодного датчика": "No data from any sensor",
+    "Вимкнено": "Off", "Опалення вимкнене вимикачем": "Heating is switched off",
+    "Гріє": "Heating", "Пальник працює": "Burner is on", "Чекає": "Idle", "Тепло, котел відпочиває": "Warm enough, the boiler rests",
+    "Керує: —": "Controlled by: —", "Керує: немає даних датчиків": "Controlled by: no sensor data",
+    "Датчик 1": "Sensor 1", "Датчик 2": "Sensor 2", "Дві зони": "Two zones", "Діапазон": "Range",
+    "Режим": "Mode", "Авто": "Auto", "Вдома": "Home", "Еко": "Eco", "Від'їзд": "Away", "Ніч": "Night", "День": "Day",
+    "Початок дня": "Day starts", "Початок ночі": "Night starts", "Знизити всі цілі на": "Lower all targets by",
+    "Тримати в усіх зонах": "Keep in all zones", "Цілі зон як задано.": "Zone targets as set.",
+    "Ціль": "Target", "Ціль вдень": "Day target", "Ціль вночі": "Night target", "Додатково": "More",
+    "Максимум (стоп котла)": "Maximum (stops the boiler)",
+    "Якщо в цій зоні стане тепліше, котел зупиниться, хоч би що хотіли інші зони.": "If this zone gets warmer, the boiler stops whatever the other zones want.",
+    "Немає даних": "No data", "через HA": "via HA", "на зв'язку": "online", "Bluetooth не прив'язано": "Bluetooth not bound",
+    "Історія": "History", "Доба": "Day", "Тиждень": "Week", "Місяць": "Month",
+    "Натисніть на стовпчик, щоб побачити деталі.": "Tap a bar to see details.",
+    "хвилин нагріву": "minutes heating", "годин нагріву": "hours heating",
+    "Даних ще немає: перший запис за кілька хвилин після старту": "No data yet: the first record appears a few minutes after start",
+    "Датчики поруч": "Sensors nearby", "Bluetooth-датчики, які зараз чує котел. Натисніть, куди прив'язати.": "Bluetooth sensors the device hears right now. Tap where to bind each one.",
+    "Поки нікого не чути. Датчики мають бути на прошивці pvvx у форматі BTHome.": "Nothing heard yet. Sensors must run pvvx firmware in BTHome format.",
+    "Натисніть, щоб відв'язати": "Tap to unbind",
+    "Джерело даних": "Data source", "Звідки брати температуру датчиків": "Where sensor temperatures come from",
+    "Тільки HA": "HA only", "HA + Bluetooth": "HA + Bluetooth", "Тільки Bluetooth": "Bluetooth only",
+    "Якщо є обидва, брати першим": "If both are available, prefer",
+    "Bluetooth не використовується, все через Home Assistant.": "Bluetooth is not used, everything comes through Home Assistant.",
+    "Працює без Home Assistant, тільки на прив'язаних Bluetooth-датчиках.": "Works without Home Assistant, on bound Bluetooth sensors only.",
+    "Якщо перше джерело замовкне, температура візьметься з другого.": "If the first source goes quiet, the temperature comes from the second.",
+    "Датчик HA для зони вибирається в Home Assistant: автоматизація з шаблону «Котел: датчик зони через HA».": "The HA sensor for a zone is chosen in Home Assistant, with an automation from the blueprint “Котел: датчик зони через HA”.",
+    "Провідний датчик": "Wired sensor", "Резерв: керує, коли замовкли обидва датчики": "Backup: takes over when both sensors are quiet",
+    "Резерв: керує, коли замовкли обидва датчики (вимкнено, рекомендую GPIO5)": "Backup: takes over when both sensors are quiet (off, GPIO5 recommended)",
+    "Пін даних": "Data pin", "Вимк.": "Off", "Знайти": "Find", "Перезапустити ESP": "Restart ESP",
+    "Не підключено": "Not connected", "На зв'язку": "Online",
+    "Шукаю на пінах 3, 5, 6, 7, 10…": "Searching pins 3, 5, 6, 7, 10…",
+    "Не знайдено. Якщо щойно підключили, перезапустіть ESP і шукайте ще раз.": "Not found. If you just connected it, restart the ESP and search again.",
+    "Не опитується. Виберіть пін або натисніть «Знайти».": "Not polled. Choose a pin or press “Find”.",
+    "Дані на пін, 4,7 кОм між даними і 3,3 В.": "Data to the pin, 4.7 kΩ between data and 3.3 V.",
+    "Якщо зникнуть усі датчики": "If all sensors go quiet", "Вимкнути котел": "Turn the boiler off", "Гріти за таймером": "Heat on a timer",
+    "Гріти": "Heat for", "Кожні": "Every", "Чекати перед цим": "Wait before that", "таймер": "timer", "вимкнути": "off",
+    "Час": "Time", "Зараз на пристрої": "Device time now", "З інтернету": "From the internet", "Вручну": "Manual",
+    "Час телефона": "Phone time", "Встановити": "Set", "Країна, місто": "Country, city", "вручну": "manual",
+    "Годинник іде сам. Після вимкнення світла він продовжить з останнього збереженого часу й відстане на час без живлення, тож тоді перевірте його. Місто потрібне для переходу на літній час.": "The clock runs on its own. After a power cut it continues from the last saved time and falls behind by the outage, so check it then. The city sets daylight saving time.",
+    "Час з інтернету, а якщо його немає — з Home Assistant. Від нього залежать розклад «Авто», статистика й графік.": "Time comes from the internet, or from Home Assistant when there is none. The Auto schedule, statistics and chart depend on it.",
+    "не синхронізовано": "not synced", "не встановлено": "not set",
+    "Bluetooth-проксі": "Bluetooth proxy", "Пересилати в Home Assistant сигнали Bluetooth-пристроїв поруч": "Forward nearby Bluetooth devices to Home Assistant",
+    "Лише пасивно: HA бачить датчики, мітки, ваги, але не може підключатися до пристроїв (замки, лампи). Після перемикання пристрій перезапуститься на кілька секунд.": "Passive only: HA sees sensors, tags and scales but cannot connect to devices (locks, lamps). The device restarts for a few seconds after switching.",
+    "увімкнено": "on", "вимкнено": "off",
+    "Оновлення": "Updates", "Встановлено": "Installed", "Остання на хабі": "Latest on the hub", "Оновити": "Update",
+    "Оновлюється… сторінка оновиться сама після перезапуску.": "Updating… the page reloads by itself after the restart.",
+    "Є нова версія.": "A new version is available.", "У вас остання версія. Хаб перевіряється раз на 6 годин.": "You have the latest version. The hub is checked every 6 hours.",
+    "Ще не перевіряли хаб або він недоступний.": "The hub has not been checked yet or is unreachable.", "є оновлення": "update available",
+    "Підключення до котла": "Boiler connection", "Що робить котел, коли контакти реле замкнені": "What the boiler does when the relay contacts are closed",
+    "Замкнуто — гріти": "Closed — heat", "Замкнуто — стоп": "Closed — stop", "замкнуто — стоп": "closed — stop", "замкнуто — гріти": "closed — heat",
+    "Для Rinnai (CN16). Якщо ESP вимкнеться, котел гріє сам по своєму пульту.": "For Rinnai (CN16). If the ESP goes off, the boiler heats on its own panel.",
+    "Якщо ESP вимкнеться, котел не гріє.": "If the ESP goes off, the boiler does not heat.",
+    "Мова": "Language",
+    "Оновити прошивку? Котел на хвилину зупиниться, потім пристрій перезапуститься сам.": "Update the firmware? The boiler stops for a minute, then the device restarts by itself.",
+    "Перезапустити ESP? Котел на кілька секунд зупиниться.": "Restart the ESP? The boiler stops for a few seconds.",
+    "Увімкнути Bluetooth-проксі? Пристрій перезапуститься на кілька секунд.": "Turn the Bluetooth proxy on? The device restarts for a few seconds.",
+    "Вимкнути Bluetooth-проксі? Пристрій перезапуститься на кілька секунд.": "Turn the Bluetooth proxy off? The device restarts for a few seconds.", "Чекаю дані датчиків": "Waiting for sensor data", "Аварійно: гріє за таймером": "Fail-safe: heating on a timer",
+    "Аварійно: котел вимкнено": "Fail-safe: boiler off", "Опалення вимкнене": "Heating is off", "Межа перегріву": "Overheat limit",
+    "Провідний датчик (BT)": "Wired sensor", "Шукаю…": "Searching…", "Не знайдено": "Not found",
+    "інтернет": "internet", "Home Assistant": "Home Assistant", "вручну, після перезапуску — перевірте": "manual, check it after the restart",
+    "нд": "Sun", "пн": "Mon", "вт": "Tue", "ср": "Wed", "чт": "Thu", "пт": "Fri", "сб": "Sat",
+    "Україна (Київ)": "Ukraine (Kyiv)", "Молдова (Кишинів)": "Moldova (Chișinău)", "Румунія (Бухарест)": "Romania (Bucharest)",
+    "Польща (Варшава)": "Poland (Warsaw)", "Німеччина (Берлін)": "Germany (Berlin)", "Чехія (Прага)": "Czechia (Prague)",
+    "Велика Британія (Лондон)": "United Kingdom (London)", "Португалія (Лісабон)": "Portugal (Lisbon)",
+    "Туреччина (Стамбул)": "Türkiye (Istanbul)", "Грузія (Тбілісі)": "Georgia (Tbilisi)", "ОАЕ (Дубай)": "UAE (Dubai)",
+    "США (Нью-Йорк)": "USA (New York)", "Канада (Торонто)": "Canada (Toronto)",
+    "Україна": "Ukraine", "Молдова": "Moldova", "Румунія": "Romania", "Польща": "Poland", "Німеччина": "Germany", "Чехія": "Czechia",
+    "Велика Британія": "United Kingdom", "Португалія": "Portugal", "Туреччина": "Türkiye", "Грузія": "Georgia", "ОАЕ": "UAE", "США": "USA", "Канада": "Canada",
+  };
+  const durEN = (s) => s.replace(/(\d+) д(?![а-яіїє])/g, "$1 d").replace(/(\d+) год(?![а-яіїє])/g, "$1 h").replace(/(\d+) хв(?![а-яіїє])/g, "$1 min");
+  const RX = [
+    [/^Зона (\d+)$/, (m) => `Zone ${m[1]}`],
+    [/^Назва датчика (\d+)$/, (m) => `Sensor ${m[1]} name`],
+    [/^Керує: (.*?)(?: \((Bluetooth|через HA)\))?$/, (m) => `Controlled by: ${m[1] === "Провідний датчик" ? "Wired sensor" : m[1]}${m[2] ? ` (${m[2] === "через HA" ? "via HA" : "Bluetooth"})` : ""}`],
+    [/^ціль (.+)$/, (m) => `target ${m[1]}`],
+    [/^зараз (.+)$/, (m) => `now ${m[1]}`],
+    [/^Сьогодні гріє (.*)$/, (m) => "Heated today " + durEN(m[1]).replace(/, вмикань (\d+)/, ", $1 starts").replace(/ · вчора /, " · yesterday ")],
+    [/^Гріє, поки холодно хоч в одній зоні: «(.*)» або «(.*)»\.$/, (m) => `Heats while at least one zone is cold: “${m[1]}” or “${m[2]}”.`],
+    [/^Керує «(.*)»\. Якщо він зникне, підхопить «(.*)»\.$/, (m) => `“${m[1]}” is in control. If it goes quiet, “${m[2]}” takes over.`],
+    [/^Гріє нижче цілі на (.*)°, вимикається вище цілі на стільки ж\.$/, (m) => `Heats below target by ${m[1]}°, stops above target by the same.`],
+    [/^Вдень \(з (.*)\) — денні цілі зон, вночі \(з (.*)\) — нічні\. Зараз (ніч|день)\.$/, (m) => `Day (from ${m[1]}): day targets; night (from ${m[2]}): night targets. Now it is ${m[3] === "ніч" ? "night" : "day"}.`],
+    [/^Цілі всіх зон нижчі на (.*)\.$/, (m) => `All zone targets are lower by ${m[1]}.`],
+    [/^Усі зони тримають (.*), поки не повернете «Вдома»\.$/, (m) => `All zones hold ${m[1]} until you switch back to “Home”.`],
+    [/^Резерв: керує, коли замовкли обидва датчики \((.*)\)$/, (m) => `Backup: takes over when both sensors are quiet (${m[1]})`],
+    [/^Знайдено на (GPIO\d+)$/, (m) => `Found on ${m[1]}`],
+    [/^Через (.*) хв без жодного датчика \(і провідного теж\) котел гріє (.*) хв кожні (.*) хв\.$/, (m) => `After ${m[1]} min without any sensor (wired included) the boiler heats ${m[2]} min every ${m[3]} min.`],
+    [/^Через (.*) хв без жодного датчика котел вимкнеться\. Будинок може вистигнути\.$/, (m) => `After ${m[1]} min without any sensor the boiler turns off. The house may cool down.`],
+    [/^джерело: (.*)$/, (m) => `source: ${tr(m[1])}`],
+    [/^гріло (.*)$/, (m) => `heated ${durEN(m[1])}`],
+    [/^(.*): гріло (.*)$/, (m) => `${tr(m[1])}: heated ${durEN(m[2])}`],
+    [/^(.*): даних немає$/, (m) => `${tr(m[1])}: no data`],
+    [/^(нд|пн|вт|ср|чт|пт|сб), (.*)$/, (m) => `${EN[m[1]]}, ${m[2]}`],
+    [/^працює (.*)$/, (m) => `up ${durEN(m[1])}`],
+    [/^(\d+) хв$/, (m) => `${m[1]} min`],
+    [/^(.*) · (.*)$/, (m) => `${tr(m[1])} · ${tr(m[2])}`],
+    [/^Резерв: провідний датчик (.*) \(ціль (.*)\)$/, (m) => `Backup: wired sensor ${m[1]} (target ${m[2]})`],
+    [/^За: (.*) \(ціль (.*)\)$/, (m) => `By: ${m[1]} (target ${m[2]})`],
+    [/^⚠ HA надсилає дані іншого датчика \((.*)\), ніж прив'язаний по Bluetooth \((.*)\)(.*)$/, (m) => `⚠ HA sends data from another sensor (${m[1]}) than the one bound over Bluetooth (${m[2]})${m[3]}`],
+    [/^(.*) дБм$/, (m) => `${m[1]} dBm`],
+  ];
+  const CYR = /[А-Яа-яІіЇїЄєҐґ]/;
+  function tr(s) {
+    if (lang !== "en" || s == null) return s;
+    const k = String(s).trim();
+    if (!k || !CYR.test(k)) return s;
+    if (EN[k] !== undefined) return String(s).replace(k, EN[k]);
+    for (const [r, f] of RX) { const m = k.match(r); if (m) return String(s).replace(k, f(m)); }
+    return s;
+  }
+  function translateDom(root) {
+    if (lang !== "en") return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      const p = n.parentNode;
+      if (!p || p.nodeName === "SCRIPT" || p.nodeName === "STYLE") continue;
+      if (CYR.test(n.nodeValue)) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+    }
+    root.querySelectorAll("[aria-label],[title]").forEach((el) => {
+      ["aria-label", "title"].forEach((a) => {
+        const v = el.getAttribute(a);
+        if (v && CYR.test(v)) el.setAttribute(a, tr(v));
+      });
+    });
+  }
+
   // ---------- стилі ----------
-  document.title = "Котел";
+  document.title = tr("Котел");
   const meta = document.createElement("meta");
   meta.name = "viewport"; meta.content = "width=device-width, initial-scale=1";
   document.head.appendChild(meta);
@@ -278,6 +418,11 @@
       <div class="hint" id="hinfo">Натисніть на стовпчик, щоб побачити деталі.</div>
     </section>
 
+    <section class="card ps">
+      <div class="row"><div class="title">Мова</div></div>
+      <div class="seg" id="langSeg"><button data-l="uk">Українська</button><button data-l="en">English</button></div>
+    </section>
+
     <details class="card ps" data-fold="sensors">
       <summary><span class="title">Датчики поруч</span></summary>
       <div class="label">Bluetooth-датчики, які зараз чує котел. Натисніть, куди прив'язати.</div>
@@ -338,7 +483,7 @@
       </div>
       <div class="label" style="margin-top:10px">Країна, місто</div>
       <select id="tzSel" class="inp" style="width:100%;margin:8px 0">
-        ${TZ.map((o) => `<option>${esc(o)}</option>`).join("")}
+        ${TZ.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("")}
       </select>
       <div class="hint" id="tHint"></div>
     </details>
@@ -383,8 +528,16 @@
   // ---------- дії ----------
   $("bpSw").onclick = () => {
     const v = !on("switch", N.btProxy);
-    if (confirm(`${v ? "Увімкнути" : "Вимкнути"} Bluetooth-проксі? Пристрій перезапуститься на кілька секунд.`)) setSwitch(N.btProxy, v);
+    if (confirm(tr(`${v ? "Увімкнути" : "Вимкнути"} Bluetooth-проксі? Пристрій перезапуститься на кілька секунд.`))) setSwitch(N.btProxy, v);
   };
+  $("langSeg").querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("sel", b.dataset.l === lang);
+    b.onclick = () => {
+      if (b.dataset.l === lang) return;
+      try { localStorage.setItem("lang", b.dataset.l); } catch (e) {}
+      location.reload();
+    };
+  });
   $("tzSel").onchange = (e) => setSelect(N.tz, e.target.value);
   $("tsrc").querySelectorAll("button").forEach((b) => (b.onclick = () => setSelect(N.tsrc, b.dataset.v)));
   const p2 = (n) => String(n).padStart(2, "0");
@@ -400,13 +553,13 @@
     setText(N.manSet, `${$("manD").value} ${$("manT").value}`);
   };
   $("updGo").onclick = () => {
-    if (confirm("Оновити прошивку? Котел на хвилину зупиниться, потім пристрій перезапуститься сам."))
+    if (confirm(tr("Оновити прошивку? Котел на хвилину зупиниться, потім пристрій перезапуститься сам.")))
       post(`/update/${enc(N.upd)}/install`);
   };
   $("power").onclick = () => setSwitch(N.enabled, !on("switch", N.enabled));
   $("wSearch").onclick = () => post(`/button/${enc(N.w("знайти"))}/press`);
   $("wRestart").onclick = () => {
-    if (confirm("Перезапустити ESP? Котел на кілька секунд зупиниться.")) post(`/button/${enc("Перезапуск")}/press`);
+    if (confirm(tr("Перезапустити ESP? Котел на кілька секунд зупиниться."))) post(`/button/${enc("Перезапуск")}/press`);
   };
   [["runMode", N.runMode], ["wpin", N.w("GPIO")], ["mode", N.mode], ["srcMode", N.srcMode], ["srcPrio", N.srcPrio], ["fsMode", N.fsMode], ["logic", N.logic]]
     .forEach(([id, n]) => $(id).querySelectorAll("button").forEach((b) => (b.onclick = () => setSelect(n, b.dataset.v))));
@@ -484,7 +637,7 @@
     const cT = num(val("sensor", N.ctrlT)), cG = num(val("sensor", N.ctrlG)), cN = val("text_sensor", N.ctrlN) || "";
     const srcWord = (x) => x.replace("(BT)", "(Bluetooth)").replace("(HA)", "(через HA)");
     $("ctrlName").textContent = cN ? `Керує: ${srcWord(cN)}` : "Керує: немає даних датчиків";
-    $("ctrlT").innerHTML = cT == null ? "—" : cT.toFixed(1).replace(".", ",") + "<small>°C</small>";
+    $("ctrlT").innerHTML = cT == null ? "—" : deg(cT).slice(0, -1) + "<small>°C</small>";
     $("ctrlG").textContent = cG != null ? `ціль ${deg(cG)}` : "";
 
     // режим і ефективні цілі
@@ -534,7 +687,7 @@
     [1, 2].forEach((i) => {
       const t = num(val("sensor", N.z(i, "температура")));
       const src = val("text_sensor", N.z(i, "джерело")) || "";
-      $("zt" + i).innerHTML = t == null ? "—" : t.toFixed(1).replace(".", ",") + "<small>°C</small>";
+      $("zt" + i).innerHTML = t == null ? "—" : deg(t).slice(0, -1) + "<small>°C</small>";
       const inp = $("name" + i);
       if (document.activeElement !== inp) inp.value = zname(i);
       const mac = val("text", N.z(i, "MAC")) || "";
@@ -552,7 +705,7 @@
 
     // провідний датчик
     const wt = num(val("sensor", N.w("температура")));
-    $("wt").textContent = wt == null ? "—" : wt.toFixed(1).replace(".", ",") + " °C";
+    $("wt").textContent = wt == null ? "—" : deg(wt).slice(0, -1) + " °C";
     const wp = $("wst"); wp.className = "pill";
     if (wt == null) wp.textContent = "Не підключено";
     else { wp.textContent = "На зв'язку"; wp.classList.add("ok"); }
@@ -595,11 +748,11 @@
     selSeg("srcMode", sm);
     selSeg("srcPrio", val("select", N.srcPrio));
     $("prioBox").classList.toggle("hide", sm !== SRC[1]);
-    $("srcHint").textContent = sm === SRC[0] ? "Bluetooth не використовується, все через Home Assistant."
+    $("srcHint").textContent = tr(sm === SRC[0] ? "Bluetooth не використовується, все через Home Assistant."
       : sm === SRC[2] ? "Працює без Home Assistant, тільки на прив'язаних Bluetooth-датчиках."
-      : sm === SRC[1] ? "Якщо перше джерело замовкне, температура візьметься з другого." : "";
+      : sm === SRC[1] ? "Якщо перше джерело замовкне, температура візьметься з другого." : "");
     if (sm !== SRC[2]) $("srcHint").textContent +=
-      " Датчик HA для зони вибирається в Home Assistant: автоматизація з шаблону «Котел: датчик зони через HA».";
+      " " + tr("Датчик HA для зони вибирається в Home Assistant: автоматизація з шаблону «Котел: датчик зони через HA».");
 
     // аварійний режим
     const fm = val("select", N.fsMode);
@@ -660,6 +813,7 @@
     $("foot").textContent = [ver ? `v${ver}` : "", w != null ? `Wi-Fi ${w} дБм` : "", up ? `працює ${up}` : ""]
       .filter(Boolean).join(" · ");
     if (typeof drawHist === "function" && tab === "main") drawHist();
+    translateDom(document.body);
   }
 
   // ---------- вкладки ----------
@@ -674,6 +828,7 @@
       : `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
     $("gear").setAttribute("aria-label", tab === "set" ? "Закрити налаштування" : "Налаштування");
     window.scrollTo(0, 0);
+    translateDom(document.body);
     try { localStorage.setItem("tab", tab); } catch (e) {}
     if (tab === "main") drawHist(true);
   };
@@ -733,6 +888,7 @@
     if (!bars.length) {
       svg.innerHTML = `<text x="${W / 2}" y="95" text-anchor="middle">Даних ще немає: перший запис за кілька хвилин після старту</text>`;
       $("hsum").textContent = "";
+      translateDom($("histCard"));
       return;
     }
     const total = bars.reduce((s, b) => s + (b.rec ? b.rec.m : 0), 0);
@@ -775,12 +931,14 @@
     if (pick >= 0) g += `<line class="grid" x1="${x(pick) + bw / 2}" x2="${x(pick) + bw / 2}" y1="${T}" y2="${T + ch}" style="stroke:var(--mute);stroke-dasharray:2 2"/>`;
     svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
     svg.innerHTML = g;
+    translateDom($("histCard"));
     if (pick >= 0 && bars[pick]) {
       const b = bars[pick], r = b.rec;
       $("hinfo").textContent = r
         ? `${b.full}: гріло ${hm(r.m)}` + (r.t1 != null ? ` · ${z1} ${deg(r.t1)}` : "") + (r.t2 != null ? ` · ${z2} ${deg(r.t2)}` : "")
         : `${b.full}: даних немає`;
     }
+    translateDom($("histCard"));
     $("hhit").onclick = (e) => {
       const rect = svg.getBoundingClientRect();
       const px = ((e.clientX - rect.left) / rect.width) * W;

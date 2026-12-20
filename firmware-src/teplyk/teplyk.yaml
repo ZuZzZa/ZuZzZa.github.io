@@ -1,9 +1,9 @@
-# teplyk.yaml — версія 0.17.0
+# teplyk.yaml — версія 0.18.0
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.17.0"
+  fw_version: "0.18.0"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
