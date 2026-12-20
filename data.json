@@ -931,9 +931,41 @@
       ],
       "releases": [
         {
-          "version": "0.24.1",
+          "version": "0.25.0",
           "date": "2026-12-20",
           "latest": true,
+          "notes": [
+            "New Wi-Fi setup page in Teplyk style on the `Teplyk-XXXX` access point: nearby networks sorted by signal (duplicates merged, lock and signal bars), \"Other network\" for hidden ones, EN / UA switch. While the board scans there is a spinner; if nothing is found, a \"Search again\" button starts a fresh scan. The stock ESPHome page stays at `/setup`.",
+            "The board checks a network before saving it: it connects first and saves only a network that works, so a wrong password no longer replaces the one that worked. The page shows \"Connecting…\" and, on failure, the reason (wrong password, network not visible or 5 GHz only, router timeout) with \"Try again\". Phones close the setup window when the Teplyk network goes away, which means it connected.",
+            "Faster connect from the setup page: the board goes straight to the channel and access point found in the scan instead of scanning every channel again.",
+            "BOOT button held 3 s: Wi-Fi setup mode. The board restarts straight into the `Teplyk-XXXX` access point for 10 minutes, blue LED blinking. Saved Wi-Fi is kept and used again if nothing new is chosen; hold 3 s again to leave early. Holding 10 s still resets the page password.",
+            "Page login uses digest authentication, so the password is no longer sent in an easily reversible form. The browser may ask to log in once more after the update.",
+            "New diagnostic \"Chip temperature\", also shown in Settings, Device health.",
+            "\"Later\" on the default-password banner now hides it.",
+            "Page title is now \"Teplyk\" instead of \"Boiler\".",
+            "Page script renamed from `boiler-ui.js` to `teplyk-ui.js` (for ESPHome Builder users: put the new file next to `teplyk.yaml`)."
+          ],
+          "files": [
+            {
+              "board": "ESP32-C3",
+              "type": "ota",
+              "name": "teplyk_v0.25.0_esp32c3.ota.bin",
+              "size": "1.5 MB",
+              "path": "firmware/teplyk/v0.25.0/teplyk_v0.25.0_esp32c3.ota.bin"
+            },
+            {
+              "board": "ESP32-C3",
+              "type": "full",
+              "name": "teplyk_v0.25.0_esp32c3_full.bin",
+              "size": "1.6 MB",
+              "path": "firmware/teplyk/v0.25.0/teplyk_v0.25.0_esp32c3_full.bin"
+            }
+          ]
+        },
+        {
+          "version": "0.24.1",
+          "date": "2026-12-20",
+          "latest": false,
           "notes": [
             "Fix: the History legend showed \"Zone 1 / Zone 2\" instead of the zone names until the next data update.",
             "Note for 0.23.0: renaming entities also reset the settings ESPHome stores per entity (bound sensors, mode, schedule, night targets, etc.) to their defaults. Entity names must not change again."

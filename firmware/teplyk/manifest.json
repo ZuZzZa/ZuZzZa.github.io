@@ -1,13 +1,13 @@
 {
   "name": "Teplyk",
-  "version": "0.24.1",
+  "version": "0.25.0",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "v0.24.1/teplyk_v0.24.1_esp32c3.ota.bin",
-        "md5": "e8087fb0ab84f0f6d1d6840a8fa49491",
-        "summary": "Fix: the History legend showed \"Zone 1 / Zone 2\" instead of the zone names until the next data update.",
+        "path": "v0.25.0/teplyk_v0.25.0_esp32c3.ota.bin",
+        "md5": "0cf0337ad5ba8ee688ce9a6b9f184084",
+        "summary": "New Wi-Fi setup page in Teplyk style on the `Teplyk-XXXX` access point: nearby networks sorted by signal (duplicates merged, lock and signal bars), \"Other network\" for hidden ones, EN / UA switch.",
         "release_url": "https://igorg.dev/#/firmware"
       }
     }
