@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.24.1 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.24.2 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -915,6 +915,7 @@
       ? "Годинник іде сам. Після вимкнення світла він продовжить з останнього збереженого часу й відстане на час без живлення, тож тоді перевірте його. Місто потрібне для переходу на літній час."
       : "Час з інтернету, а якщо його немає — з Home Assistant. Від нього залежать розклад «Авто», статистика й графік.";
     const u = get("update", N.upd);
+    document.querySelector('[data-fold="update"]').classList.toggle("hide", !Object.keys(u).length);
     const uc = u.current_version || val("text_sensor", N.version) || "", ul = u.latest_version || "";
     const ust = String(u.state || u.value || "").toUpperCase();
     $("updCur").textContent = uc ? `v${uc}` : "—";
