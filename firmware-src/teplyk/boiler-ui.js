@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.23.0 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.24.0 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -50,6 +50,11 @@
     manSet: "Set time",
     upd: "Firmware",
     btProxy: "Bluetooth proxy",
+    rsToday: "Restarts today",
+    rsTotal: "Restarts total",
+    rsReason: "Last restart reason",
+    heapFree: "Free memory",
+    heapBlock: "Largest free block",
   };
   const MODES = ["За датчиком 1", "За датчиком 2", "Дві зони"];
   const SRC = ["Тільки Home Assistant", "Home Assistant + Bluetooth", "Тільки Bluetooth"];
@@ -146,6 +151,9 @@
     "Для Rinnai (CN16). Якщо ESP вимкнеться, котел гріє сам по своєму пульту.": "For Rinnai (CN16). If the ESP goes off, the boiler heats on its own panel.",
     "Якщо ESP вимкнеться, котел не гріє.": "If the ESP goes off, the boiler does not heat.",
     "Мова": "Language",
+    "Стан пристрою": "Device health", "Працює без перезапуску": "Running without restart", "Перезапусків сьогодні / всього": "Restarts today / total",
+    "Причина останнього": "Last reason", "Вільна пам'ять": "Free memory", "Сигнал Wi-Fi": "Wi-Fi signal",
+    "Якщо перезапусків більше за кількість відключень світла, щось не так: причина підкаже, що саме (живлення, зависання чи пам'ять).": "If there are more restarts than power cuts, something is wrong: the reason shows what (power, a hang or memory).",
     "Провітрювання": "Airing", "Скасувати": "Cancel", "Падіння на": "Drop by", "За": "Within", "Не гріти": "Pause heating for",
     "Якщо в зоні температура різко падає, вважати, що відчинили вікно, і не гріти її": "If a zone suddenly gets colder, assume a window is open and do not heat it",
     "Вимкнено: котел гріє, навіть коли провітрюють.": "Off: the boiler heats even while airing.",
@@ -176,6 +184,8 @@
   };
   const durEN = (s) => s.replace(/(\d+) д(?![а-яіїє])/g, "$1 d").replace(/(\d+) год(?![а-яіїє])/g, "$1 h").replace(/(\d+) хв(?![а-яіїє])/g, "$1 min");
   const RX = [
+    [/^перезапусків сьогодні (\d+)$/, (m) => `restarts today ${m[1]}`],
+    [/^(\d+) КБ$/, (m) => `${m[1]} KB`],
     [/^Провітрювання, ще (\d+) хв$/, (m) => `Airing, ${m[1]} min left`],
     [/^Якщо за (.*) хв стане холодніше на (.*), зона (.*) хв не гріється \(лише тримає мінімум «Від'їзд»\)\. Скінчиться раніше, щойно знову потеплішає\.$/, (m) => `If it gets ${m[2]} colder within ${m[1]} min, the zone is not heated for ${m[3]} min (it only keeps the Away minimum). Ends early as soon as it warms up again.`],
     [/^Зона (\d+)$/, (m) => `Zone ${m[1]}`],
@@ -551,6 +561,16 @@
       <div class="hint">Лише пасивно: HA бачить датчики, мітки, ваги, але не може підключатися до пристроїв (замки, лампи). Після перемикання пристрій перезапуститься на кілька секунд.</div>
     </details>
 
+    <details class="card ps" data-fold="health">
+      <summary><span class="title">Стан пристрою</span><span class="label" id="hSum"></span></summary>
+      <div class="set row"><span>Працює без перезапуску</span><b id="hUp">—</b></div>
+      <div class="set row"><span>Перезапусків сьогодні / всього</span><b id="hRs">—</b></div>
+      <div class="set row"><span>Причина останнього</span><b id="hWhy" style="text-align:right;font-weight:500;font-size:13px">—</b></div>
+      <div class="set row"><span>Вільна пам'ять</span><b id="hMem">—</b></div>
+      <div class="set row"><span>Сигнал Wi-Fi</span><b id="hWifi">—</b></div>
+      <div class="hint">Якщо перезапусків більше за кількість відключень світла, щось не так: причина підкаже, що саме (живлення, зависання чи пам'ять).</div>
+    </details>
+
     <details class="card ps" data-fold="update">
       <summary><span class="title">Оновлення</span><span class="label" id="updSum"></span></summary>
       <div class="set row"><span>Встановлено</span><b id="updCur">—</b></div>
@@ -867,6 +887,17 @@
       $("zvent" + i).classList.toggle("hide", !(m > 0));
       $("zventT" + i).textContent = m > 0 ? `Провітрювання, ще ${m} хв` : "";
     });
+    {
+      const rt = num(val("sensor", N.rsToday)), ra = num(val("sensor", N.rsTotal));
+      const why = String(val("text_sensor", N.rsReason) || "");
+      const fm = num(val("sensor", N.heapFree)), wf = num(val("sensor", N.wifi));
+      $("hUp").textContent = fmtUptime(val("sensor", N.uptime)) || "—";
+      $("hRs").textContent = rt != null ? `${rt} / ${ra ?? "—"}` : "—";
+      $("hWhy").textContent = why || "—";
+      $("hMem").textContent = fm != null ? `${Math.round(fm / 1024)} КБ` : "—";
+      $("hWifi").textContent = wf != null ? `${wf} дБм` : "—";
+      $("hSum").textContent = rt != null ? `перезапусків сьогодні ${rt}` : "";
+    }
     const bp = on("switch", N.btProxy);
     $("bpSw").classList.toggle("on", bp);
     $("bpSum").textContent = bp ? "увімкнено" : "вимкнено";

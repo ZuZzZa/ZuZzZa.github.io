@@ -10,6 +10,13 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.24.0 — 2026-12-20
+- Stability diagnostics: "Restarts today", "Restarts total" (kept in flash), "Last restart reason",
+  "Free memory" and "Largest free block". A "Device health" card in Settings shows them with uptime
+  and Wi-Fi signal.
+- Home Assistant blueprint `ha/teplyk_health.yaml`: notifies when the device restarts (with the reason),
+  goes offline for N minutes, or comes back.
+
 ### 0.23.0 — 2026-12-20
 - All entity names are in English (e.g. "Zone 1 temperature", "Heating", "Control mode"), and the
   default device name is "Teplyk". Home Assistant creates new entities with English IDs; the old

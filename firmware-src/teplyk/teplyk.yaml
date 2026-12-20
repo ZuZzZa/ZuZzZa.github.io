@@ -1,9 +1,9 @@
-# teplyk.yaml — версія 0.23.0
+# teplyk.yaml — версія 0.24.0
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.23.0"
+  fw_version: "0.24.0"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
@@ -46,6 +46,8 @@ esphome:
           wifi::global_wifi_component->set_ap(ap);
   - priority: -100
     then:
+      # Лічильник запусків
+      - lambda: 'id(restarts_today) += 1; id(restarts_total) += 1;'
       # Пароль сторінки, змінений на самому пристрої (якщо змінювали)
       - lambda: |-
           if (id(pw_custom)[0] != 0)
@@ -71,6 +73,10 @@ esp32:
     type: esp-idf
 
 logger:
+
+# Діагностика: причина останнього перезапуску, вільна пам'ять
+debug:
+  update_interval: 60s
 
 # Налаштування пишуться у флеш через 5 с після зміни,
 # тож переживають вимкнення світла.
@@ -283,6 +289,9 @@ globals:
   - {id: cycles_yday, type: uint32_t, restore_value: true, initial_value: '0'}
   - {id: stat_day, type: int, restore_value: true, initial_value: '-1'}
   - {id: save_tick, type: int, initial_value: '0'}
+  # Скільки разів пристрій запускався: сьогодні і всього
+  - {id: restarts_today, type: uint32_t, restore_value: true, initial_value: '0'}
+  - {id: restarts_total, type: uint32_t, restore_value: true, initial_value: '0'}
   # Провітрювання: до якого моменту (millis, 0 — ні), коли почалося, мінімум за цей час
   - {id: vent_until1, type: uint32_t, initial_value: '0'}
   - {id: vent_until2, type: uint32_t, initial_value: '0'}
@@ -529,8 +538,36 @@ sensor:
     name: "Uptime"
     update_interval: 60s
     entity_category: diagnostic
+  # Стабільність: перезапуски за сьогодні і всього (лічильники у флеші)
+  - platform: template
+    id: restarts_today_s
+    name: "Restarts today"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: measurement
+    update_interval: 60s
+    lambda: 'return id(restarts_today);'
+  - platform: template
+    id: restarts_total_s
+    name: "Restarts total"
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    state_class: total_increasing
+    update_interval: 60s
+    lambda: 'return id(restarts_total);'
+  - platform: debug
+    free:
+      name: "Free memory"
+      entity_category: diagnostic
+    block:
+      name: "Largest free block"
+      entity_category: diagnostic
 
 text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Last restart reason"
+      entity_category: diagnostic
   # Яка сутність HA надсилає температуру в зону (з автоматизації HA)
   - platform: template
     id: ha_ent1
@@ -1464,6 +1501,7 @@ interval:
             if (id(stat_day) == -1) { id(stat_day) = day; save = true; }
             else if (day != id(stat_day)) {
               id(heat_yday) = id(heat_today);
+              id(restarts_today) = 0;
               id(cycles_yday) = id(cycles_today);
               id(heat_today) = 0;
               id(cycles_today) = 0;
