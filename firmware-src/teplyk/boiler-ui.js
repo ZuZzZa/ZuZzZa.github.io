@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.20.1 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.21.0 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -10,6 +10,7 @@
     failsafe: "Аварійний режим активний",
     limit: "Межа перегріву спрацювала",
     defPw: "Пароль за замовчуванням",
+    pwNew: "Новий пароль сторінки",
     mode: "Режим керування",
     srcMode: "Джерело даних",
     srcPrio: "Пріоритет джерела",
@@ -142,8 +143,14 @@
     "Якщо ESP вимкнеться, котел не гріє.": "If the ESP goes off, the boiler does not heat.",
     "Мова": "Language",
     "Стоїть пароль за замовчуванням": "The default password is in use",
-    "Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Задайте свій пароль у файлі пристрою (web_password) і перепрошийте.": "Anyone on the network who knows “teplyk-setup” can control the boiler. Set your own password in the device file (web_password) and reflash.",
-    "Пізніше": "Later",
+    "Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Змініть його в налаштуваннях, у картці «Вхід на сторінку».": "Anyone on the network who knows “teplyk-setup” can control the boiler. Change it in Settings, in the “Page login” card.",
+    "Пізніше": "Later", "Новий пароль": "New password", "Ще раз": "Repeat",
+    "Вхід на сторінку": "Page login", "Логін — admin. Новий пароль: 8–32 символи, латиниця, цифри, знаки.": "Login is admin. New password: 8–32 characters, Latin letters, digits, symbols.",
+    "Змінити пароль": "Change password",
+    "Після зміни браузер попросить увійти з новим паролем. Забули пароль — утримайте кнопку BOOT на платі 10 секунд.": "After the change the browser asks you to log in with the new password. Forgot it? Hold the BOOT button on the board for 10 seconds.",
+    "Пароль має бути від 8 до 32 символів.": "The password must be 8 to 32 characters.", "Лише латиниця, цифри й знаки, без пробілів.": "Latin letters, digits and symbols only, no spaces.",
+    "Паролі не збігаються.": "The passwords do not match.", "Пароль змінено. Браузер зараз попросить увійти з новим.": "Password changed. The browser will now ask you to log in with the new one.",
+    "стандартний пароль": "default password",
     "Оновити прошивку? Котел на хвилину зупиниться, потім пристрій перезапуститься сам.": "Update the firmware? The boiler stops for a minute, then the device restarts by itself.",
     "Перезапустити ESP? Котел на кілька секунд зупиниться.": "Restart the ESP? The boiler stops for a few seconds.",
     "Увімкнути Bluetooth-проксі? Пристрій перезапуститься на кілька секунд.": "Turn the Bluetooth proxy on? The device restarts for a few seconds.",
@@ -209,8 +216,8 @@
       if (!p || p.nodeName === "SCRIPT" || p.nodeName === "STYLE") continue;
       if (CYR.test(n.nodeValue)) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
     }
-    root.querySelectorAll("[aria-label],[title]").forEach((el) => {
-      ["aria-label", "title"].forEach((a) => {
+    root.querySelectorAll("[aria-label],[title],[placeholder]").forEach((el) => {
+      ["aria-label", "title", "placeholder"].forEach((a) => {
         const v = el.getAttribute(a);
         if (v && CYR.test(v)) el.setAttribute(a, tr(v));
       });
@@ -366,7 +373,7 @@
       <button class="gear" id="gear" aria-label="Налаштування"></button></span></h1>
     <div class="sub" id="statusText">…</div>
     <div class="pwwarn hide" id="pwWarn">
-      <div><b>Стоїть пароль за замовчуванням</b><div>Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Задайте свій пароль у файлі пристрою (web_password) і перепрошийте.</div></div>
+      <div><b>Стоїть пароль за замовчуванням</b><div>Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Змініть його в налаштуваннях, у картці «Вхід на сторінку».</div></div>
       <button id="pwSkip">Пізніше</button>
     </div>
 
@@ -501,6 +508,15 @@
       <div class="hint" id="tHint"></div>
     </details>
 
+    <details class="card ps" data-fold="auth">
+      <summary><span class="title">Вхід на сторінку</span><span class="label" id="authSum"></span></summary>
+      <div class="label">Логін — admin. Новий пароль: 8–32 символи, латиниця, цифри, знаки.</div>
+      <input type="password" id="pw1" class="inp" style="width:100%;margin-top:10px" autocomplete="new-password" placeholder="Новий пароль">
+      <input type="password" id="pw2" class="inp" style="width:100%;margin-top:8px" autocomplete="new-password" placeholder="Ще раз">
+      <button id="pwGo" style="width:100%;padding:10px;margin-top:10px">Змінити пароль</button>
+      <div class="hint" id="pwHint">Після зміни браузер попросить увійти з новим паролем. Забули пароль — утримайте кнопку BOOT на платі 10 секунд.</div>
+    </details>
+
     <details class="card ps" data-fold="btproxy">
       <summary><span class="title">Bluetooth-проксі</span><span class="label" id="bpSum"></span></summary>
       <div class="row">
@@ -551,6 +567,17 @@
       location.reload();
     };
   });
+  $("pwGo").onclick = () => {
+    const a = $("pw1").value, b = $("pw2").value;
+    const bad = a.length < 8 || a.length > 32 ? "Пароль має бути від 8 до 32 символів."
+      : /[^\x21-\x7e]/.test(a) ? "Лише латиниця, цифри й знаки, без пробілів."
+      : a !== b ? "Паролі не збігаються." : "";
+    if (bad) { $("pwHint").textContent = tr(bad); return; }
+    setText(N.pwNew, a);
+    $("pw1").value = $("pw2").value = "";
+    $("pwHint").textContent = tr("Пароль змінено. Браузер зараз попросить увійти з новим.");
+    setTimeout(() => location.reload(), 1500);
+  };
   $("pwSkip").onclick = () => {
     try { localStorage.setItem("pwSkip", "1"); } catch (e) {}
     $("pwWarn").classList.add("hide");
@@ -798,7 +825,9 @@
 
     let pwSkip = false;
     try { pwSkip = localStorage.getItem("pwSkip") === "1"; } catch (e) {}
-    $("pwWarn").classList.toggle("hide", !on("binary_sensor", N.defPw) || pwSkip);
+    const defPw = on("binary_sensor", N.defPw);
+    $("pwWarn").classList.toggle("hide", !defPw || pwSkip);
+    $("authSum").textContent = defPw ? "стандартний пароль" : "";
     const bp = on("switch", N.btProxy);
     $("bpSw").classList.toggle("on", bp);
     $("bpSum").textContent = bp ? "увімкнено" : "вимкнено";

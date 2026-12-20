@@ -10,6 +10,12 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.21.0 — 2026-12-20
+- The page password can be changed on the device itself: Settings → "Page login" (8–32 printable
+  characters, entered twice). It is stored in flash and survives updates; the value is never shown
+  or sent to Home Assistant. The default-password warning disappears after the change.
+- Forgot the password: hold the BOOT button on the board for 10 seconds to go back to the firmware one.
+
 ### 0.20.1 — 2026-12-20
 - Warning banner at the top of the page while the default password is in use, with a "Later" button
   that hides it in this browser. New diagnostic entity "Пароль за замовчуванням".

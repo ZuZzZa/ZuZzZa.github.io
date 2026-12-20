@@ -1,9 +1,9 @@
-# teplyk.yaml — версія 0.20.1
+# teplyk.yaml — версія 0.21.0
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.20.1"
+  fw_version: "0.21.0"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
@@ -46,6 +46,10 @@ esphome:
           wifi::global_wifi_component->set_ap(ap);
   - priority: -100
     then:
+      # Пароль сторінки, змінений на самому пристрої (якщо змінювали)
+      - lambda: |-
+          if (id(pw_custom)[0] != 0)
+            web_server_base::global_web_server_base->set_auth_password(id(pw_custom).data());
       # Виставити реле згідно зі збереженою логікою (котел поки не гріє)
       - script.execute: apply_relay
       - script.execute: apply_tz
@@ -279,6 +283,8 @@ globals:
   - {id: cycles_yday, type: uint32_t, restore_value: true, initial_value: '0'}
   - {id: stat_day, type: int, restore_value: true, initial_value: '-1'}
   - {id: save_tick, type: int, initial_value: '0'}
+  # Пароль сторінки, заданий на самому пристрої (порожньо — з прошивки, web_password)
+  - {id: pw_custom, type: 'std::array<char,33>', restore_value: true, initial_value: 'std::array<char,33>{}'}
   # Ручний час: epoch у момент man_ms; man_saved — у флеш раз на 10 хв,
   # щоб після вимкнення світла годинник продовжив (відстане на час без живлення)
   - {id: man_epoch, type: uint32_t, initial_value: '0'}
@@ -586,7 +592,25 @@ binary_sensor:
     id: default_pw
     name: "Пароль за замовчуванням"
     entity_category: diagnostic
-    lambda: 'return std::string("${web_password}") == "teplyk-setup";'
+    lambda: 'return id(pw_custom)[0] == 0 && std::string("${web_password}") == "teplyk-setup";'
+
+  # Кнопка BOOT на платі: утримати 10 с — скинути пароль сторінки до заводського
+  - platform: gpio
+    id: boot_btn
+    internal: true
+    pin:
+      number: GPIO9
+      inverted: true
+      mode: INPUT_PULLUP
+      ignore_strapping_warning: true
+    on_click:
+      min_length: 10s
+      max_length: 60s
+      then:
+        - lambda: |-
+            id(pw_custom).fill(0);
+            web_server_base::global_web_server_base->set_auth_password("${web_password}");
+            ESP_LOGW("auth", "Пароль сторінки скинуто кнопкою BOOT");
   - platform: template
     id: heating_bs
     name: "Котел гріє"
@@ -603,6 +627,25 @@ binary_sensor:
 # Налаштування датчиків (змінюються зі сторінки або з HA)
 # ---------------------------------------------------------------
 text:
+  # Зміна пароля сторінки з самої сторінки. optimistic: false — значення
+  # ніде не показується і не відправляється в HA, лише зберігається у флеш.
+  - platform: template
+    id: pw_new
+    name: "Новий пароль сторінки"
+    entity_category: config
+    mode: password
+    optimistic: false
+    min_length: 0
+    max_length: 32
+    set_action:
+      - lambda: |-
+          if (x.size() < 8 || x.size() > 32) { ESP_LOGW("auth", "Пароль має бути 8-32 символи"); return; }
+          for (char c : x) if (c < 33 || c > 126) { ESP_LOGW("auth", "Недопустимий символ у паролі"); return; }
+          auto &p = id(pw_custom);
+          p.fill(0);
+          memcpy(p.data(), x.data(), x.size());
+          web_server_base::global_web_server_base->set_auth_password(p.data());
+          ESP_LOGI("auth", "Пароль сторінки змінено");
   # Встановити час вручну: "2026-12-20 14:05" (місцевий час)
   - platform: template
     id: man_set
