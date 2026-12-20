@@ -10,6 +10,10 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.18.1 — 2026-12-20
+- Default device name is plain `teplyk.local` (no MAC suffix). A device file can still rename it
+  or turn the suffix back on.
+
 ### 0.18.0 — 2026-12-20
 - English page. The default language comes from the browser (Ukrainian for `uk`, English otherwise);
   a Language switch sits at the top of Settings and the choice is remembered in the browser.

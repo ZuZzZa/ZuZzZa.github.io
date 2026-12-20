@@ -54,7 +54,7 @@ entries of type `ota` / `full`, board `ESP32-C3`.
 
 - Source: `teplyk.yaml` (shared firmware) + `boiler-ui.js` (web page, embedded
   via `web_server.js_include`). The generic file has no Wi-Fi or API secrets:
-  a new device starts the "Teplyk Setup" access point.
+  a new device starts the "Teplyk Setup" access point and is reachable as teplyk.local.
 - `esphome compile teplyk.yaml`, then take from `.esphome/build/teplyk/`:
   `firmware.ota.bin` → the OTA image, `firmware.factory.bin` → the full image.
 - md5: `md5sum teplyk_vX.Y.Z_esp32c3.ota.bin`.
