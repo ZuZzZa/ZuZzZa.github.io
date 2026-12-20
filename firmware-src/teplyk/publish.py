@@ -50,7 +50,12 @@ def summary(text, limit=200):
         if len(out) + len(part) + 1 > limit:
             break
         out = (out + " " + part).strip()
-    return out or text[:limit - 1].rstrip() + "…"
+    if out:
+        return out
+    cut = text[:limit - 1]
+    if " " in cut:
+        cut = cut[:cut.rindex(" ")]
+    return cut.rstrip(" ,;:—-") + "…"
 
 def human(n):
     return f"{n / 1048576:.1f} MB" if n >= 1048576 else f"{n // 1024} KB"
