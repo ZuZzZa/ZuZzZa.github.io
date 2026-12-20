@@ -1,9 +1,9 @@
-# teplyk.yaml — версія 0.24.2
+# teplyk.yaml — версія 0.25.0
 # Спільна прошивка «Теплик». Для свого пристрою не правте цей файл:
 # створіть поруч короткий yaml (див. boiler.yaml), там ім'я, Wi-Fi, ключ API.
 substitutions:
   # Версія прошивки: міняти при кожній зміні, історія в CHANGELOG.md
-  fw_version: "0.24.2"
+  fw_version: "0.25.0"
   # Звідки пристрій бере оновлення (маніфест ESPHome на вашому хабі прошивок).
   # Пайплайн кладе туди .ota.bin і manifest.json при кожному релізі.
   update_manifest: "https://igorg.dev/firmware/teplyk/manifest.json"
@@ -36,6 +36,8 @@ esphome:
   - priority: 600
     then:
       - lambda: |-
+          // власна сторінка налаштування Wi-Fi (діє лише поки працює точка доступу)
+          teplyk::install_setup_page();
           if (!${ap_auto}) return;
           uint8_t mac[6];
           get_mac_address_raw(mac);

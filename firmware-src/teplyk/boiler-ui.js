@@ -1,4 +1,4 @@
-// boiler-ui.js — версія 0.24.2 (має збігатися з fw_version у teplyk.yaml)
+// boiler-ui.js — версія 0.25.0 (має збігатися з fw_version у teplyk.yaml)
 // Сторінка керування котлом для ESPHome web_server (v3). Версія разом з прошивкою, див. CHANGELOG.md.
 // Покладіть цей файл поруч з boiler.yaml (папка esphome у Home Assistant).
 (() => {
@@ -93,7 +93,7 @@
     lang = (navigator.languages || [navigator.language || ""]).some((l) => /^uk/i.test(l)) ? "uk" : "en";
   document.documentElement.lang = lang;
   const EN = {
-    "Котел": "Boiler", "Налаштування": "Settings", "Закрити налаштування": "Close settings",
+    "Котел": "Boiler", "Теплик": "Teplyk", "Налаштування": "Settings", "Закрити налаштування": "Close settings",
     "Зв'язок з пристроєм": "Connection to the device",
     "Опалення": "Heating", "Котел сам тримає температуру": "The boiler keeps the temperature itself",
     "Котел не гріє взагалі": "The boiler does not heat at all",
@@ -244,7 +244,7 @@
   }
 
   // ---------- стилі ----------
-  document.title = tr("Котел");
+  document.title = tr("Теплик");
   const meta = document.createElement("meta");
   meta.name = "viewport"; meta.content = "width=device-width, initial-scale=1";
   document.head.appendChild(meta);
@@ -394,7 +394,7 @@
 
   document.body.innerHTML = `
   <main>
-    <h1><span id="ttl">Котел</span><span class="hdr"><span class="dot" id="conn" title="Зв'язок з пристроєм"></span>
+    <h1><span id="ttl">Теплик</span><span class="hdr"><span class="dot" id="conn" title="Зв'язок з пристроєм"></span>
       <button class="langb" id="langBtn"></button>
       <button class="gear" id="gear" aria-label="Налаштування"></button></span></h1>
     <div class="sub hide" id="statusText">…</div>
@@ -942,7 +942,7 @@
   const setTab = (t) => {
     tab = t === "set" ? "set" : "main";
     document.querySelector("main").dataset.tab = tab;
-    $("ttl").textContent = tab === "set" ? "Налаштування" : "Котел";
+    $("ttl").textContent = tab === "set" ? "Налаштування" : "Теплик";
     $("gear").innerHTML = tab === "set"
       ? `<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>`
       : `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;

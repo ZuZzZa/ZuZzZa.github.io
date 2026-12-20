@@ -10,6 +10,13 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.25.0 — 2026-12-20
+- Own Wi-Fi setup page in Teplyk style while the `Teplyk-XXXX` access point is on: nearby networks sorted
+  by signal (duplicates merged, lock and signal bars), "Other network" for hidden ones, password, Connect,
+  then clear next steps. EN / UA switch, language from the phone. The stock ESPHome page stays at `/setup`.
+  Network list and saving still use ESPHome's own `/config.json` and `/wifisave`.
+- Page title is now "Teplyk" ("Теплик" in Ukrainian) instead of "Boiler".
+
 ### 0.24.2 — 2026-12-20
 - The Updates card is hidden when the device has no hub update check. A self-built device file
   (like `boiler.yaml`) turns the hub check off with `update: !remove`, because hub builds do not carry
