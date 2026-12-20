@@ -28,6 +28,7 @@
     w: (what) => `Wired sensor ${({"ціль":"target","максимум":"maximum","знайти":"find","температура":"temperature","стан":"status","GPIO":"GPIO"})[what] || what}`,
     wifi: "WiFi signal",
     chipT: "Chip temperature",
+    wifiSetup: "Wi-Fi setup",
     uptime: "Uptime",
     version: "Firmware version",
     runMode: "Mode",
@@ -345,6 +346,8 @@
     .vent button{padding:6px 10px;font-size:12px;flex:none}
     .vent.hide{display:none}
     .pwwarn.hide{display:none}
+    .pwwarn.okb{background:color-mix(in srgb,var(--ok) 14%,var(--card));border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+    .pwwarn.okb b{color:var(--ok)}
     .pwwarn{grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;
       padding:12px 14px;margin:0 0 14px;border-radius:14px;font-size:13px;
       background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
@@ -400,6 +403,10 @@
       <button class="langb" id="langBtn"></button>
       <button class="gear" id="gear" aria-label="Налаштування"></button></span></h1>
     <div class="sub hide" id="statusText">…</div>
+    <div class="pwwarn okb hide" id="wsOk">
+      <div><b id="wsOkT"></b><div id="wsOkH"></div></div>
+      <button id="wsOkBtn">OK</button>
+    </div>
     <div class="pwwarn hide" id="pwWarn">
       <div><b>Стоїть пароль за замовчуванням</b><div>Будь-хто в мережі, хто знає «teplyk-setup», може керувати котлом. Змініть його в налаштуваннях, у картці «Вхід на сторінку».</div></div>
       <button id="pwSkip">Пізніше</button>
@@ -872,6 +879,19 @@
       ? "Для Rinnai (CN16). Якщо ESP вимкнеться, котел гріє сам по своєму пульту."
       : lg ? "Якщо ESP вимкнеться, котел не гріє." : "";
 
+    {
+      const ws = String(val("text_sensor", N.wifiSetup) || "");
+      let seen = "";
+      try { seen = localStorage.getItem("wsOk") || ""; } catch (e) {}
+      const show = ws.includes("|") && ws !== seen;
+      $("wsOk").classList.toggle("hide", !show);
+      if (show) {
+        const ssid = ws.slice(0, ws.lastIndexOf("|"));
+        $("wsOkT").textContent = lang === "en" ? "Wi-Fi is set up" : "Wi-Fi налаштовано";
+        $("wsOkH").textContent = lang === "en" ? `Teplyk is connected to “${ssid}”.` : `Теплик підключено до «${ssid}».`;
+        $("wsOkBtn").onclick = () => { try { localStorage.setItem("wsOk", ws); } catch (e) {} $("wsOk").classList.add("hide"); };
+      }
+    }
     let pwSkip = false;
     try { pwSkip = localStorage.getItem("pwSkip") === "1"; } catch (e) {}
     const defPw = on("binary_sensor", N.defPw);

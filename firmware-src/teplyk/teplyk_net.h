@@ -196,6 +196,7 @@ static volatile uint8_t try_reason = 0;   // остання причина ві�
 static volatile uint8_t try_fails = 0;
 static uint32_t try_start = 0;
 static std::string try_ssid, try_psk;
+static uint32_t ok_at = 0;  // коли зі сторінки налаштування вдалося підключитись
 
 static void on_sta_disconnected(void *, esp_event_base_t, int32_t, void *data) {
   if (try_state != TRY_CONNECTING) return;
@@ -235,6 +236,12 @@ inline std::string wifi_try_status() {
   return js;
 }
 
+// Для банера на teplyk.local: «мережа|мітка» протягом 30 хв після налаштування, інакше порожньо.
+inline std::string setup_result() {
+  if (ok_at == 0 || millis() - ok_at > 30UL * 60UL * 1000UL) return "";
+  return try_ssid + "|" + std::to_string(ok_at);
+}
+
 static bool auth_reason(uint8_t r) {  // схоже на неправильний пароль
   return r == 2 || r == 15 || r == 202 || r == 204;
 }
@@ -245,6 +252,7 @@ inline void wifi_try_tick() {
   if (w->is_connected()) {
     w->save_wifi_sta(try_ssid, try_psk);  // тепер зберігаємо
     try_state = TRY_OK;
+    ok_at = millis() | 1;
     ESP_LOGI("setup", "Підключено до «%s», мережу збережено", try_ssid.c_str());
     return;
   }
