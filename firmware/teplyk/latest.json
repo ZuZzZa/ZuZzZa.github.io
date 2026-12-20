@@ -1,0 +1,14 @@
+{
+  "version": "0.22.0",
+  "date": "2026-12-20",
+  "ota": "firmware/teplyk/v0.22.0/teplyk_v0.22.0_esp32c3.ota.bin",
+  "ota_sha256": "be574fcf6bfc0230dcb7db7e6afb20b72330cf39bdd7d1286b8ae321e6a6f311",
+  "ota_md5": "bd0b88c5bb82e9583c71b3952c0b62a1",
+  "full": "firmware/teplyk/v0.22.0/teplyk_v0.22.0_esp32c3_full.bin",
+  "notes": [
+    "Airing detection without window sensors: if a zone gets colder by 1.0 °C or more within 5 minutes, the zone pauses for 20 minutes and only keeps the Away minimum. It ends early once the temperature starts rising again. The zone card shows \"Airing, N min left\" with a Cancel button.",
+    "Settings → Airing: on/off switch (on by default), drop, window and pause length. New HA entities: \"Провітрювання: …\" settings, \"Датчик N: провітрювання, хв\", \"Датчик N: скасувати провітрювання\".",
+    "The status line under the page title is gone: the same information is on the cards.",
+    "History chart updates every minute instead of every 10, so it matches \"Today heating\" right away (the copy of the open hour is still written to flash every 10 minutes)."
+  ]
+}
