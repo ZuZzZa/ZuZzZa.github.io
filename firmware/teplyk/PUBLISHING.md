@@ -1,5 +1,13 @@
 # Teplyk — how a release is published here
 
+**Normal way:** update `firmware-src/teplyk/` (teplyk.yaml with a new
+`fw_version`, boiler-ui.js, CHANGELOG.md), then run the **Teplyk release**
+workflow by hand (Actions → Teplyk release → Run workflow). It builds with
+ESPHome 2026.12.1 and runs `firmware-src/teplyk/publish.py`, which writes
+everything below and commits it. It never runs on its own.
+
+The rest of this file is what the script produces, for reference.
+
 Teplyk is ESPHome firmware (ESP32-C3). Devices check this hub on their own
 every 6 hours and show an "Update" button when a newer version is here.
 
