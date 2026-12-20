@@ -576,14 +576,6 @@ sensor:
       entity_category: diagnostic
 
 text_sensor:
-  # Результат налаштування Wi-Fi зі сторінки Teplyk-XXXX (для банера «Wi-Fi налаштовано»)
-  - platform: template
-    id: wifi_setup_ts
-    name: "Wi-Fi setup"
-    entity_category: diagnostic
-    disabled_by_default: true
-    update_interval: 10s
-    lambda: 'return teplyk::setup_result();'
   - platform: debug
     reset_reason:
       name: "Last restart reason"
