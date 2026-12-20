@@ -957,7 +957,49 @@
             }
           ]
         }
-      ]
+      ],
+      "install": {
+        "title": "How to install and update",
+        "tabs": [
+          {
+            "id": "first",
+            "label": "First install (USB)",
+            "steps": [
+              "You need the Teplyk board, a USB-C **data** cable and a computer with **Chrome or Edge** — other browsers cannot talk to USB devices.",
+              "Download the **FULL** image for the latest release (`_full.bin`). It is only for the very first flash; after that the device updates itself from this hub.",
+              "Plug the board into the computer, open **https://web.esphome.io** and press **Connect**.",
+              "Pick the board's port (usually \"USB JTAG/serial debug unit\"), press **Install**, choose the `_full.bin` file and wait about a minute.",
+              "Board not listed, or the install fails? Unplug it, hold the **BOOT** button, plug it back in, release BOOT and try again.",
+              {
+                "text": "Command line instead of the browser:",
+                "code": "esptool.py --chip esp32c3 write_flash 0x0 teplyk_vX.Y.Z_esp32c3_full.bin"
+              }
+            ]
+          },
+          {
+            "id": "setup",
+            "label": "Set up",
+            "steps": [
+              "Power the board. After a few seconds it opens its own Wi-Fi network **`Teplyk-XXXX`** (XXXX = the end of its MAC address) with the password `teplyk-setup`.",
+              "Join that network with a phone. The setup page opens by itself — if not, open `http://192.168.4.1`. Pick your home Wi-Fi, enter its password and save; the board restarts and joins it.",
+              "Open `http://teplyk.local` and log in with `admin` / `teplyk-setup`. On some Android phones `.local` does not work — use the IP address shown for `teplyk-xxxxxx` in your router's client list.",
+              "Change the default password when the banner asks: Settings → **Page login**. Forgot it later? Hold **BOOT** on the running board for 10 seconds to go back to `teplyk-setup`. The EN / UA language switch is at the top of the page.",
+              "**Sensors:** Xiaomi LYWSD03MMC thermometers flashed with the **pvvx** firmware in **BTHome** format are read straight over Bluetooth, no Home Assistant needed. Settings → **Sensors nearby** lists the ones it can hear — tap a zone to bind each one.",
+              "**Boiler:** wire the relay's **COM** and **NO** contacts to the boiler's external-thermostat (room thermostat) input as a dry contact. Then pick what a closed contact means in Settings → **Boiler connection** (\"Closed — heat\" or \"Closed — stop\"). Check the boiler's manual or ask a gas engineer if you are unsure which terminals to use."
+            ]
+          },
+          {
+            "id": "update",
+            "label": "Update",
+            "steps": [
+              "Open the device page and go to Settings → **Updates**.",
+              "The device checks this hub by itself every 6 hours and shows an **Update** button when a newer version is here.",
+              "Press it and wait — no cable and no computer needed, and your settings survive.",
+              "The `_full.bin` on this page is only for a first flash or a board that no longer boots."
+            ]
+          }
+        ]
+      }
     }
   ]
 }
