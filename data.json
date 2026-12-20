@@ -931,9 +931,34 @@
       ],
       "releases": [
         {
-          "version": "0.22.0",
+          "version": "0.24.0",
           "date": "2026-12-20",
           "latest": true,
+          "notes": [
+            "Stability diagnostics: \"Restarts today\", \"Restarts total\" (kept in flash), \"Last restart reason\", \"Free memory\" and \"Largest free block\". A \"Device health\" card in Settings shows them with uptime and Wi-Fi signal.",
+            "Home Assistant blueprint `ha/teplyk_health.yaml`: notifies when the device restarts (with the reason), goes offline for N minutes, or comes back."
+          ],
+          "files": [
+            {
+              "board": "ESP32-C3",
+              "type": "ota",
+              "name": "teplyk_v0.24.0_esp32c3.ota.bin",
+              "size": "1.5 MB",
+              "path": "firmware/teplyk/v0.24.0/teplyk_v0.24.0_esp32c3.ota.bin"
+            },
+            {
+              "board": "ESP32-C3",
+              "type": "full",
+              "name": "teplyk_v0.24.0_esp32c3_full.bin",
+              "size": "1.6 MB",
+              "path": "firmware/teplyk/v0.24.0/teplyk_v0.24.0_esp32c3_full.bin"
+            }
+          ]
+        },
+        {
+          "version": "0.22.0",
+          "date": "2026-12-20",
+          "latest": false,
           "notes": [
             "Airing detection without window sensors: if a zone gets colder by 1.0 °C or more within 5 minutes, the zone pauses for 20 minutes and only keeps the Away minimum. It ends early once the temperature starts rising again. The zone card shows \"Airing, N min left\" with a Cancel button.",
             "Settings → Airing: on/off switch (on by default), drop, window and pause length. New HA entities: airing settings, time left per zone and a cancel button per zone.",
