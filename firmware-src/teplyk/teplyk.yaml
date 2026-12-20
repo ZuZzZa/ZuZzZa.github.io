@@ -156,12 +156,12 @@ time:
 improv_serial:
 
 # Власна сторінка керування: http://boiler.local
-# Файл boiler-ui.js має лежати поруч з цим yaml (папка esphome у HA).
+# Файл teplyk-ui.js має лежати поруч з цим yaml (папка esphome у HA).
 web_server:
   port: 80
   version: 3
   js_url: ""
-  js_include: "boiler-ui.js"
+  js_include: "teplyk-ui.js"
   # Вхід на сторінку (як у Star Keeper). Свій пароль — у файлі пристрою
   # (substitutions: web_password). Змінити зі сторінки поки не можна.
   auth:

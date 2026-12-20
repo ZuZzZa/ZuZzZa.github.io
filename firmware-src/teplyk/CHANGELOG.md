@@ -1,7 +1,7 @@
 # Changelog
 
 The firmware version is set in `firmware/teplyk.yaml` (`fw_version`) and is also written on the first
-line of `teplyk.yaml` and `boiler-ui.js`. A copy of every version lives in `firmware/releases/vX.Y.Z/`
+line of `teplyk.yaml` and `teplyk-ui.js`. A copy of every version lives in `firmware/releases/vX.Y.Z/`
 under the normal file names, so any version can be dropped into ESPHome as is. The version shows at the
 bottom of the device page and in Home Assistant (Devices → the device → Firmware). For every change to the
 firmware or the page: bump the version and add an entry here.
@@ -15,6 +15,7 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
   by signal (duplicates merged, lock and signal bars), "Other network" for hidden ones, password, Connect,
   then clear next steps. EN / UA switch, language from the phone. The stock ESPHome page stays at `/setup`.
   Network list and saving still use ESPHome's own `/config.json` and `/wifisave`.
+- Page script renamed from `boiler-ui.js` to `teplyk-ui.js`. Put the new file next to `teplyk.yaml`.
 - Page title is now "Teplyk" ("Теплик" in Ukrainian) instead of "Boiler".
 
 ### 0.24.2 — 2026-12-20
