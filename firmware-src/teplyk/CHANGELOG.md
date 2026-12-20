@@ -14,6 +14,8 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 - The Updates card is hidden when the device has no hub update check. A self-built device file
   (like `boiler.yaml`) turns the hub check off with `update: !remove`, because hub builds do not carry
   that device's Wi-Fi, name and API key.
+- New Home Assistant blueprint `ha/teplyk_zone_sensor.yaml`: the device's zone action is picked per
+  automation (`esphome.<device name>_zone_temperature`), so it works with any device name, not only `boiler`.
 
 ### 0.24.1 — 2026-12-20
 - Fix: the History legend showed "Zone 1 / Zone 2" instead of the zone names until the next data update.
