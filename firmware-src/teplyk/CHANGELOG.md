@@ -10,6 +10,9 @@ Numbering: `0.X.0` is a new feature, `0.X.Y` is a fix.
 
 ## Firmware
 
+### 0.21.1 — 2026-12-20
+- Build fix: `ap_timeout` moved under `wifi: ap:` ("[ap_timeout] is an invalid option for [wifi]").
+
 ### 0.21.0 — 2026-12-20
 - The page password can be changed on the device itself: Settings → "Page login" (8–32 printable
   characters, entered twice). It is stored in flash and survives updates; the value is never shown
