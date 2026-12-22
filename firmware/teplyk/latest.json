@@ -1,19 +1,15 @@
 {
-  "version": "0.25.0",
-  "date": "2026-12-20",
-  "ota": "firmware/teplyk/v0.25.0/teplyk_v0.25.0_esp32c3.ota.bin",
-  "ota_sha256": "37ec1f51bd128a3326acb1228c3b577c3092c03c67876e6b79b61cd14f1190e7",
-  "ota_md5": "0cf0337ad5ba8ee688ce9a6b9f184084",
-  "full": "firmware/teplyk/v0.25.0/teplyk_v0.25.0_esp32c3_full.bin",
+  "version": "0.26.0",
+  "date": "2026-12-22",
+  "ota": "firmware/teplyk/v0.26.0/teplyk_v0.26.0_esp32c3.ota.bin",
+  "ota_sha256": "0cea5e76aab57a9cf8f6a7c3699fef07f5db9f2deb2b5664c20f284273bf495f",
+  "ota_md5": "a5063ba8b4c68d9960e98b9cb79adcc8",
+  "full": "firmware/teplyk/v0.26.0/teplyk_v0.26.0_esp32c3_full.bin",
   "notes": [
-    "New Wi-Fi setup page in Teplyk style on the `Teplyk-XXXX` access point: nearby networks sorted by signal (duplicates merged, lock and signal bars), \"Other network\" for hidden ones, EN / UA switch. While the board scans there is a spinner; if nothing is found, a \"Search again\" button starts a fresh scan. The stock ESPHome page stays at `/setup`.",
-    "The board checks a network before saving it: it connects first and saves only a network that works, so a wrong password no longer replaces the one that worked. The page shows \"Connecting…\" and, on failure, the reason (wrong password, network not visible or 5 GHz only, router timeout) with \"Try again\". Phones close the setup window when the Teplyk network goes away, which means it connected.",
-    "Faster connect from the setup page: the board goes straight to the channel and access point found in the scan instead of scanning every channel again.",
-    "BOOT button held 3 s: Wi-Fi setup mode. The board restarts straight into the `Teplyk-XXXX` access point for 10 minutes, blue LED blinking. Saved Wi-Fi is kept and used again if nothing new is chosen; hold 3 s again to leave early. Holding 10 s still resets the page password.",
-    "Page login uses digest authentication, so the password is no longer sent in an easily reversible form. The browser may ask to log in once more after the update.",
-    "New diagnostic \"Chip temperature\", also shown in Settings, Device health.",
-    "\"Later\" on the default-password banner now hides it.",
-    "Page title is now \"Teplyk\" instead of \"Boiler\".",
-    "Page script renamed from `boiler-ui.js` to `teplyk-ui.js` (for ESPHome Builder users: put the new file next to `teplyk.yaml`)."
+    "Own login page instead of the browser's password window: a normal login form that phones and browsers can save, plus \"Remember this device for 30 days\" so you are not asked every time. Same login and password as before (`admin` / `teplyk-setup` until changed). Five wrong tries lock the form for a minute.",
+    "Settings, Page login: \"Log out\" and \"Log out everywhere\". Changing the password or resetting it with the BOOT button also logs out every device.",
+    "The login form sends the password over your local network as plain HTTP (0.25.0 used digest). Use a password you do not use anywhere else, and do not open the page to the internet.",
+    "Home Assistant is not affected: it talks to the device over its own API.",
+    "Smaller page code inside the firmware."
   ]
 }

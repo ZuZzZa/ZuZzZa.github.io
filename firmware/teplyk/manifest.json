@@ -1,13 +1,13 @@
 {
   "name": "Teplyk",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "v0.25.0/teplyk_v0.25.0_esp32c3.ota.bin",
-        "md5": "0cf0337ad5ba8ee688ce9a6b9f184084",
-        "summary": "New Wi-Fi setup page in Teplyk style on the `Teplyk-XXXX` access point: nearby networks sorted by signal (duplicates merged, lock and signal bars), \"Other network\" for hidden ones, EN / UA switch.",
+        "path": "v0.26.0/teplyk_v0.26.0_esp32c3.ota.bin",
+        "md5": "a5063ba8b4c68d9960e98b9cb79adcc8",
+        "summary": "Own login page instead of the browser's password window: a normal login form that phones and browsers can save, plus \"Remember this device for 30 days\" so you are not asked every time.",
         "release_url": "https://igorg.dev/#/firmware"
       }
     }

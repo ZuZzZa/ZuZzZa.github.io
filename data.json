@@ -931,9 +931,37 @@
       ],
       "releases": [
         {
+          "version": "0.26.0",
+          "date": "2026-12-22",
+          "latest": true,
+          "notes": [
+            "Own login page instead of the browser's password window: a normal login form that phones and browsers can save, plus \"Remember this device for 30 days\" so you are not asked every time. Same login and password as before (`admin` / `teplyk-setup` until changed). Five wrong tries lock the form for a minute.",
+            "Settings, Page login: \"Log out\" and \"Log out everywhere\". Changing the password or resetting it with the BOOT button also logs out every device.",
+            "The login form sends the password over your local network as plain HTTP (0.25.0 used digest). Use a password you do not use anywhere else, and do not open the page to the internet.",
+            "Home Assistant is not affected: it talks to the device over its own API.",
+            "Smaller page code inside the firmware."
+          ],
+          "files": [
+            {
+              "board": "ESP32-C3",
+              "type": "ota",
+              "name": "teplyk_v0.26.0_esp32c3.ota.bin",
+              "size": "1.5 MB",
+              "path": "firmware/teplyk/v0.26.0/teplyk_v0.26.0_esp32c3.ota.bin"
+            },
+            {
+              "board": "ESP32-C3",
+              "type": "full",
+              "name": "teplyk_v0.26.0_esp32c3_full.bin",
+              "size": "1.6 MB",
+              "path": "firmware/teplyk/v0.26.0/teplyk_v0.26.0_esp32c3_full.bin"
+            }
+          ]
+        },
+        {
           "version": "0.25.0",
           "date": "2026-12-20",
-          "latest": true,
+          "latest": false,
           "notes": [
             "New Wi-Fi setup page in Teplyk style on the `Teplyk-XXXX` access point: nearby networks sorted by signal (duplicates merged, lock and signal bars), \"Other network\" for hidden ones, EN / UA switch. While the board scans there is a spinner; if nothing is found, a \"Search again\" button starts a fresh scan. The stock ESPHome page stays at `/setup`.",
             "The board checks a network before saving it: it connects first and saves only a network that works, so a wrong password no longer replaces the one that worked. The page shows \"Connecting…\" and, on failure, the reason (wrong password, network not visible or 5 GHz only, router timeout) with \"Try again\". Phones close the setup window when the Teplyk network goes away, which means it connected.",
@@ -1068,7 +1096,7 @@
               "Change the default password when the banner asks: Settings → **Page login**. Forgot it later? Hold **BOOT** on the running board for 10 seconds to go back to `teplyk-setup`. The EN / UA language switch is at the top of the page.",
               "**Changing Wi-Fi later:** hold **BOOT** for 3 seconds. The board restarts with the `Teplyk-XXXX` network for 10 minutes (the blue LED blinks) and the same setup page. Your saved Wi-Fi stays until you pick a new one; if nothing is chosen, it goes back to it. Hold BOOT for 3 seconds again to leave early.",
               "**Sensors:** Xiaomi LYWSD03MMC thermometers flashed with the **pvvx** firmware in **BTHome** format are read straight over Bluetooth, no Home Assistant needed. Settings → **Sensors nearby** lists the ones it can hear — tap a zone to bind each one.",
-              "**Boiler:** wire the relay's **COM** and **NO** contacts to the boiler's external-thermostat (room thermostat) input as a dry contact. Then pick what a closed contact means in Settings → **Boiler connection** (\"Closed — heat\" or \"Closed — stop\"). Check the boiler's manual or ask a gas engineer if you are unsure which terminals to use."
+              "**Boiler:** wire the relay's **COM** and **NO** contacts to the boiler's external-thermostat (room thermostat) input as a dry contact. Then pick what a closed contact means in Settings → **Boiler connection** (\"Closed — heat\" or \"Closed — stop\"). For Rinnai choose \"Closed — stop\"; on Rinnai RB 6th series (e.g. RB-206) the input is CN3 next to the DIP switches, outer pins 1 and 4 (older Rinnai boards: CN16, pins 1 and 4). Check the boiler's manual or ask a gas engineer if you are unsure which terminals to use."
             ]
           },
           {

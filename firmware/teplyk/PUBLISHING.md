@@ -1,12 +1,11 @@
 # Teplyk — how a release is published here
 
-**Normal way:** update `firmware-src/teplyk/` (teplyk.yaml with a new
-`fw_version`, teplyk-ui.js, CHANGELOG.md), then run the **Teplyk release**
-workflow by hand (Actions → Teplyk release → Run workflow). It builds with
-ESPHome 2026.12.1 and runs `firmware-src/teplyk/publish.py`, which writes
-everything below and commits it. It never runs on its own.
+Firmware is built in a private repository. **Only finished files come here:**
+the `.bin` images, `manifest.json`, `latest.json`, the release notes in
+`data.json` and the install guide. Never add source files or a workflow that
+builds from them: this repository is public.
 
-The rest of this file is what the script produces, for reference.
+Releases arrive as a branch and are merged to `main` after the owner approves.
 
 Teplyk is ESPHome firmware (ESP32-C3). Devices check this hub on their own
 every 6 hours and show an "Update" button when a newer version is here.
@@ -36,7 +35,7 @@ format used by the other projects). Paths are relative to the manifest:
 }
 ```
 
-`version` must equal `fw_version` in `teplyk.yaml`, otherwise the device
+`version` must equal the version built into the firmware, otherwise the device
 keeps offering the update.
 
 ## Files per release
@@ -49,16 +48,6 @@ keeps offering the update.
 Then add the release to `data.json` → project `teplyk` → `releases`
 (set `latest: true` on it, `false` on the previous one), with `files`
 entries of type `ota` / `full`, board `ESP32-C3`.
-
-## How the binaries are built
-
-- Source: `teplyk.yaml` (shared firmware) + `teplyk_net.h` + `teplyk-ui.js` (web page, embedded
-  via `web_server.js_include`). The generic file has no Wi-Fi or API secrets:
-  a new device starts the "Teplyk Setup" access point and is reachable as teplyk.local.
-- `esphome compile teplyk.yaml`, then take from `.esphome/build/teplyk/`:
-  `firmware.ota.bin` → the OTA image, `firmware.factory.bin` → the full image.
-- md5: `md5sum teplyk_vX.Y.Z_esp32c3.ota.bin`.
-- Changelog for the release notes: `CHANGELOG.md` in the firmware project.
 
 ## First install
 

@@ -38,7 +38,7 @@ If the home Wi-Fi is gone for 5 minutes, the `Teplyk-XXXX` network comes back on
 
 - Open **http://teplyk.local** (on some Android phones `.local` does not work: use the IP address
   shown for **`teplyk-xxxxxx`** in your router's client list).
-- Log in with **`admin`** / **`teplyk-setup`**.
+- Log in with **`admin`** / **`teplyk-setup`**. Tick "Remember this device" and let the phone save the password, so you are not asked again for 30 days.
 - A banner asks you to change the default password: Settings (gear icon) → **Page login**.
   Forgot it later? Hold the BOOT button on the running board for 10 seconds to go back to `teplyk-setup`.
 
@@ -58,8 +58,9 @@ is chosen, it goes back to it. Hold BOOT for 3 seconds again to leave early.
 
 - The relay's **COM** and **NO** contacts go to the boiler's external-thermostat (room thermostat) input as a dry contact.
 - Settings → **Boiler connection**: choose what a closed contact means for your boiler
-  ("Closed — heat" or "Closed — stop"). For Rinnai with input CN16 it is "Closed — stop": if the board
-  ever loses power, the boiler simply works from its own panel.
+  ("Closed — heat" or "Closed — stop"). For Rinnai it is "Closed — stop": if the board ever loses
+  power, the boiler simply works from its own panel. On Rinnai RB 6th series (e.g. RB-206) the input is
+  CN3 next to the DIP switches, outer pins 1 and 4 (about 5 V); older Rinnai boards use CN16, pins 1 and 4.
 - If in doubt about which terminals to use, check the boiler's manual or ask a gas engineer before connecting.
 
 ## Updates
