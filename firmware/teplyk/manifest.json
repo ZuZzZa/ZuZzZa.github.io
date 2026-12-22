@@ -1,13 +1,13 @@
 {
   "name": "Teplyk",
-  "version": "0.26.2",
+  "version": "0.27.0",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "https://raw.githubusercontent.com/ZuZzZa/ZuZzZa.github.io/main/firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3.ota.bin",
-        "md5": "9b8a2920e0dc6db46cb40c4169e6f15e",
-        "summary": "Updates from the hub work: the board now downloads the version file and the firmware from a server that tells it their size. The 0.26.1 fix was not enough, because the site compresses every file.",
+        "path": "https://raw.githubusercontent.com/ZuZzZa/ZuZzZa.github.io/main/firmware/teplyk/v0.27.0/teplyk_v0.27.0_esp32c3.ota.bin",
+        "md5": "4ce199b63ce04a444e064af472e57831",
+        "summary": "Each zone is now a real thermostat in Home Assistant (`Zone 1 thermostat`, `Zone 2 thermostat`): current temperature, target, heating or idle, and the presets Home, Eco, Away and Schedule.",
         "release_url": "https://igorg.dev/#/firmware"
       }
     }

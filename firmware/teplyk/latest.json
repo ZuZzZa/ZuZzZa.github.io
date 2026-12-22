@@ -1,11 +1,15 @@
 {
-  "version": "0.26.2",
+  "version": "0.27.0",
   "date": "2026-12-22",
-  "ota": "firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3.ota.bin",
-  "ota_sha256": "16e53d082f58f686ba736563b6291660c0319f3b313953ead8a538d490ea0202",
-  "ota_md5": "9b8a2920e0dc6db46cb40c4169e6f15e",
-  "full": "firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3_full.bin",
+  "ota": "firmware/teplyk/v0.27.0/teplyk_v0.27.0_esp32c3.ota.bin",
+  "ota_sha256": "ee26c23174511d0752f325cf11b53f92ff5fe23110047d09500e1ac80bde2628",
+  "ota_md5": "4ce199b63ce04a444e064af472e57831",
+  "full": "firmware/teplyk/v0.27.0/teplyk_v0.27.0_esp32c3_full.bin",
   "notes": [
-    "Updates from the hub work: the board now downloads the version file and the firmware from a server that tells it their size. The 0.26.1 fix was not enough, because the site compresses every file."
+    "Each zone is now a real thermostat in Home Assistant (`Zone 1 thermostat`, `Zone 2 thermostat`): current temperature, target, heating or idle, and the presets Home, Eco, Away and Schedule. Through Home Assistant's HomeKit Bridge they also work in Apple Home and with Siri.",
+    "The thermostats only show and change the settings the device already has. The target is the one in use now: the night one at night in Schedule, the shared one in Away.",
+    "There is one boiler, so Off and the presets act on both zones.",
+    "All existing entities stay as they were.",
+    "The heating rules and the thermostats now have automatic tests (`tests/`), run before every build."
   ]
 }
