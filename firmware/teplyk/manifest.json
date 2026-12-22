@@ -1,13 +1,13 @@
 {
   "name": "Teplyk",
-  "version": "0.26.1",
+  "version": "0.26.2",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "v0.26.1/teplyk_v0.26.1_esp32c3.ota.bin",
-        "md5": "477b2d7670b72d43df3a20ebee7d8cd8",
-        "summary": "Updates from the hub work: the board could not read the version file because the site sent it without its size. It now reads the same file in a form that always has one.",
+        "path": "https://raw.githubusercontent.com/ZuZzZa/ZuZzZa.github.io/main/firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3.ota.bin",
+        "md5": "9b8a2920e0dc6db46cb40c4169e6f15e",
+        "summary": "Updates from the hub work: the board now downloads the version file and the firmware from a server that tells it their size. The 0.26.1 fix was not enough, because the site compresses every file.",
         "release_url": "https://igorg.dev/#/firmware"
       }
     }

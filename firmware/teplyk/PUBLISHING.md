@@ -12,10 +12,15 @@ every 6 hours and show an "Update" button when a newer version is here.
 
 ## What a device reads
 
-    https://igorg.dev/firmware/teplyk/manifest.json
+    https://raw.githubusercontent.com/ZuZzZa/ZuZzZa.github.io/main/firmware/teplyk/manifest.json
+
+Not igorg.dev: the site compresses every reply and drops its Content-Length,
+and ESPHome cannot read a manifest or a firmware image without it. For the same
+reason `path` in the manifest is a full raw.githubusercontent.com address; keep
+it that way.
 
 This file must be in **ESPHome manifest format** (not the `latest.json`
-format used by the other projects). Paths are relative to the manifest:
+format used by the other projects):
 
 ```json
 {
@@ -41,7 +46,6 @@ keeps offering the update.
 ## Files per release
 
     firmware/teplyk/manifest.json                       (overwritten each release)
-    firmware/teplyk/manifest.bin                        (exact copy of manifest.json, read by devices from 0.26.1)
     firmware/teplyk/latest.json                         (same style as other projects)
     firmware/teplyk/vX.Y.Z/teplyk_vX.Y.Z_esp32c3.ota.bin       (OTA image)
     firmware/teplyk/vX.Y.Z/teplyk_vX.Y.Z_esp32c3_full.bin      (factory image for first USB flash, optional)

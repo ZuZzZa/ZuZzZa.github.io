@@ -931,9 +931,33 @@
       ],
       "releases": [
         {
-          "version": "0.26.1",
+          "version": "0.26.2",
           "date": "2026-12-22",
           "latest": true,
+          "notes": [
+            "Updates from the hub work: the board now downloads the version file and the firmware from a server that tells it their size. The 0.26.1 fix was not enough, because the site compresses every file."
+          ],
+          "files": [
+            {
+              "board": "ESP32-C3",
+              "type": "ota",
+              "name": "teplyk_v0.26.2_esp32c3.ota.bin",
+              "size": "1.5 MB",
+              "path": "firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3.ota.bin"
+            },
+            {
+              "board": "ESP32-C3",
+              "type": "full",
+              "name": "teplyk_v0.26.2_esp32c3_full.bin",
+              "size": "1.6 MB",
+              "path": "firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3_full.bin"
+            }
+          ]
+        },
+        {
+          "version": "0.26.1",
+          "date": "2026-12-22",
+          "latest": false,
           "notes": [
             "Updates from the hub work: the board could not read the version file because the site sent it without its size. It now reads the same file in a form that always has one.",
             "Updates are found after a power cut: if the internet is not up yet when the board starts, it now asks the hub again every 5 minutes until it answers (before, the next try was 6 hours later).",

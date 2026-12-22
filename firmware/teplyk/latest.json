@@ -1,15 +1,11 @@
 {
-  "version": "0.26.1",
+  "version": "0.26.2",
   "date": "2026-12-22",
-  "ota": "firmware/teplyk/v0.26.1/teplyk_v0.26.1_esp32c3.ota.bin",
-  "ota_sha256": "35e817247bf6d630e351f796a3131cabed822eafba5d3d35d8faedfe41d0285c",
-  "ota_md5": "477b2d7670b72d43df3a20ebee7d8cd8",
-  "full": "firmware/teplyk/v0.26.1/teplyk_v0.26.1_esp32c3_full.bin",
+  "ota": "firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3.ota.bin",
+  "ota_sha256": "16e53d082f58f686ba736563b6291660c0319f3b313953ead8a538d490ea0202",
+  "ota_md5": "9b8a2920e0dc6db46cb40c4169e6f15e",
+  "full": "firmware/teplyk/v0.26.2/teplyk_v0.26.2_esp32c3_full.bin",
   "notes": [
-    "Updates from the hub work: the board could not read the version file because the site sent it without its size. It now reads the same file in a form that always has one.",
-    "Updates are found after a power cut: if the internet is not up yet when the board starts, it now asks the hub again every 5 minutes until it answers (before, the next try was 6 hours later).",
-    "\"Latest on the hub\" shows the version again (the page looked for it under the wrong name and always showed a dash).",
-    "\"Check now\" button in Settings, Updates (`Check for updates` in Home Assistant).",
-    "New Home Assistant blueprint `teplyk_sensor_silent.yaml`: a notification when a room sensor stops reporting."
+    "Updates from the hub work: the board now downloads the version file and the firmware from a server that tells it their size. The 0.26.1 fix was not enough, because the site compresses every file."
   ]
 }
