@@ -931,9 +931,37 @@
       ],
       "releases": [
         {
-          "version": "0.26.0",
+          "version": "0.26.1",
           "date": "2026-12-22",
           "latest": true,
+          "notes": [
+            "Updates from the hub work: the board could not read the version file because the site sent it without its size. It now reads the same file in a form that always has one.",
+            "Updates are found after a power cut: if the internet is not up yet when the board starts, it now asks the hub again every 5 minutes until it answers (before, the next try was 6 hours later).",
+            "\"Latest on the hub\" shows the version again (the page looked for it under the wrong name and always showed a dash).",
+            "\"Check now\" button in Settings, Updates (`Check for updates` in Home Assistant).",
+            "New Home Assistant blueprint `teplyk_sensor_silent.yaml`: a notification when a room sensor stops reporting."
+          ],
+          "files": [
+            {
+              "board": "ESP32-C3",
+              "type": "ota",
+              "name": "teplyk_v0.26.1_esp32c3.ota.bin",
+              "size": "1.5 MB",
+              "path": "firmware/teplyk/v0.26.1/teplyk_v0.26.1_esp32c3.ota.bin"
+            },
+            {
+              "board": "ESP32-C3",
+              "type": "full",
+              "name": "teplyk_v0.26.1_esp32c3_full.bin",
+              "size": "1.6 MB",
+              "path": "firmware/teplyk/v0.26.1/teplyk_v0.26.1_esp32c3_full.bin"
+            }
+          ]
+        },
+        {
+          "version": "0.26.0",
+          "date": "2026-12-22",
+          "latest": false,
           "notes": [
             "Own login page instead of the browser's password window: a normal login form that phones and browsers can save, plus \"Remember this device for 30 days\" so you are not asked every time. Same login and password as before (`admin` / `teplyk-setup` until changed). Five wrong tries lock the form for a minute.",
             "Settings, Page login: \"Log out\" and \"Log out everywhere\". Changing the password or resetting it with the BOOT button also logs out every device.",

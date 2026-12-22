@@ -41,6 +41,7 @@ keeps offering the update.
 ## Files per release
 
     firmware/teplyk/manifest.json                       (overwritten each release)
+    firmware/teplyk/manifest.bin                        (exact copy of manifest.json, read by devices from 0.26.1)
     firmware/teplyk/latest.json                         (same style as other projects)
     firmware/teplyk/vX.Y.Z/teplyk_vX.Y.Z_esp32c3.ota.bin       (OTA image)
     firmware/teplyk/vX.Y.Z/teplyk_vX.Y.Z_esp32c3_full.bin      (factory image for first USB flash, optional)

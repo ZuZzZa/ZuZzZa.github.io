@@ -1,15 +1,15 @@
 {
-  "version": "0.26.0",
+  "version": "0.26.1",
   "date": "2026-12-22",
-  "ota": "firmware/teplyk/v0.26.0/teplyk_v0.26.0_esp32c3.ota.bin",
-  "ota_sha256": "0cea5e76aab57a9cf8f6a7c3699fef07f5db9f2deb2b5664c20f284273bf495f",
-  "ota_md5": "a5063ba8b4c68d9960e98b9cb79adcc8",
-  "full": "firmware/teplyk/v0.26.0/teplyk_v0.26.0_esp32c3_full.bin",
+  "ota": "firmware/teplyk/v0.26.1/teplyk_v0.26.1_esp32c3.ota.bin",
+  "ota_sha256": "35e817247bf6d630e351f796a3131cabed822eafba5d3d35d8faedfe41d0285c",
+  "ota_md5": "477b2d7670b72d43df3a20ebee7d8cd8",
+  "full": "firmware/teplyk/v0.26.1/teplyk_v0.26.1_esp32c3_full.bin",
   "notes": [
-    "Own login page instead of the browser's password window: a normal login form that phones and browsers can save, plus \"Remember this device for 30 days\" so you are not asked every time. Same login and password as before (`admin` / `teplyk-setup` until changed). Five wrong tries lock the form for a minute.",
-    "Settings, Page login: \"Log out\" and \"Log out everywhere\". Changing the password or resetting it with the BOOT button also logs out every device.",
-    "The login form sends the password over your local network as plain HTTP (0.25.0 used digest). Use a password you do not use anywhere else, and do not open the page to the internet.",
-    "Home Assistant is not affected: it talks to the device over its own API.",
-    "Smaller page code inside the firmware."
+    "Updates from the hub work: the board could not read the version file because the site sent it without its size. It now reads the same file in a form that always has one.",
+    "Updates are found after a power cut: if the internet is not up yet when the board starts, it now asks the hub again every 5 minutes until it answers (before, the next try was 6 hours later).",
+    "\"Latest on the hub\" shows the version again (the page looked for it under the wrong name and always showed a dash).",
+    "\"Check now\" button in Settings, Updates (`Check for updates` in Home Assistant).",
+    "New Home Assistant blueprint `teplyk_sensor_silent.yaml`: a notification when a room sensor stops reporting."
   ]
 }

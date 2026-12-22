@@ -1,13 +1,13 @@
 {
   "name": "Teplyk",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "v0.26.0/teplyk_v0.26.0_esp32c3.ota.bin",
-        "md5": "a5063ba8b4c68d9960e98b9cb79adcc8",
-        "summary": "Own login page instead of the browser's password window: a normal login form that phones and browsers can save, plus \"Remember this device for 30 days\" so you are not asked every time.",
+        "path": "v0.26.1/teplyk_v0.26.1_esp32c3.ota.bin",
+        "md5": "477b2d7670b72d43df3a20ebee7d8cd8",
+        "summary": "Updates from the hub work: the board could not read the version file because the site sent it without its size. It now reads the same file in a form that always has one.",
         "release_url": "https://igorg.dev/#/firmware"
       }
     }
