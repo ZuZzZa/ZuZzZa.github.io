@@ -1,12 +1,12 @@
 {
   "name": "Teplyk",
-  "version": "1.0.0-test18",
+  "version": "1.0.0-test20",
   "builds": [
     {
       "chipFamily": "ESP32-C3",
       "ota": {
-        "path": "https://raw.githubusercontent.com/ZuZzZa/ZuZzZa.github.io/main/firmware/teplyk-native/v1.0.0-test18/teplyk_v1.0.0-test18_esp32c3.ota.bin",
-        "md5": "06b1effed558a553260cd28baa8eccde",
+        "path": "https://raw.githubusercontent.com/ZuZzZa/ZuZzZa.github.io/main/firmware/teplyk-native/v1.0.0-test20/teplyk_v1.0.0-test20_esp32c3.ota.bin",
+        "md5": "0de20197c296cd6269e55de32a022ff4",
         "summary": "Test build for checking updates from the hub.",
         "release_url": "https://igorg.dev/#/firmware"
       }
